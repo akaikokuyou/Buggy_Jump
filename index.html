@@ -12,6 +12,7 @@
     --text-dim: #9ab0db; --radius: 14px; --ui-scale: 1;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  input, textarea, select { user-select: text; -webkit-user-select: text; }
   html, body {
     margin: 0; padding: 0; width: 100%; height: 100%; background: var(--bg-deep); color: var(--text);
     font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", system-ui, -apple-system, sans-serif;
@@ -173,7 +174,7 @@
     background: rgba(9, 13, 26, 0.94); border-bottom: 2px solid var(--border); flex-wrap: wrap; z-index: 5; flex-shrink: 0;
   }
   .hud-metrics { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-  .hud-chip { background: #131d38; border: 1px solid #2e4278; border-radius: 8px; padding: 4px 8px; font-size: calc(11.5px * var(--ui-scale)); font-weight: 900; }
+  .hud-chip { background: #131d38; border: 1px solid #2e4278; border-radius: 8px; padding: 4px 8px; font-size: calc(11.5px * var(--ui-scale)); font-weight: 900; white-space: nowrap; }
   .hud-actions { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
   .canvas-wrap { position: relative; flex: 1 1 0; width: 100%; min-height: 120px; overflow: hidden; touch-action: none; }
   #gameCanvas { width: 100%; height: 100%; display: block; touch-action: none; }
@@ -221,12 +222,28 @@
     .touch-btn { width: calc(62px * var(--ui-scale)); height: calc(54px * var(--ui-scale)); font-size: calc(11px * var(--ui-scale)); }
     .touch-btn.gas { width: calc(74px * var(--ui-scale)); }
   }
-  @media (max-height: 500px) and (orientation: landscape) {
-    .stage-hud { padding: 4px max(10px, env(safe-area-inset-right)) 4px max(10px, env(safe-area-inset-left)); }
-    .hud-chip { padding: 2px 6px; font-size: 11px; }
-    #gameStage .touch-controls { padding: 5px max(14px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
-    .touch-btn { width: calc(64px * var(--ui-scale)); height: calc(46px * var(--ui-scale)); font-size: 11px; border-radius: 12px; }
-    .touch-btn.gas { width: calc(78px * var(--ui-scale)); }
+  @media (max-height: 520px) and (orientation: landscape) {
+    .stage-hud {
+      padding: 3px max(8px, env(safe-area-inset-right)) 3px max(8px, env(safe-area-inset-left));
+      flex-wrap: nowrap; gap: 6px;
+    }
+    .hud-metrics {
+      flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 4px; flex: 1 1 auto; min-width: 0;
+    }
+    .hud-metrics::-webkit-scrollbar { display: none; }
+    .hud-actions { flex-wrap: nowrap; flex-shrink: 0; gap: 4px; }
+    #hudTrackTitle { display: none; }
+    .hud-chip { padding: 2px 5px; font-size: 10.5px; }
+    .hud-actions .btn-sm { padding: 4px 7px; font-size: 11px; }
+    #stageBgmStyle { max-width: 92px !important; padding: 3px 4px !important; font-size: 11px !important; }
+    #gameStage .touch-controls {
+      padding: 4px max(12px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      gap: 6px;
+    }
+    #gameStage .touch-group { gap: 6px; }
+    .touch-btn { width: calc(62px * var(--ui-scale)); height: calc(42px * var(--ui-scale)); font-size: 11px; border-radius: 11px; }
+    .touch-btn.gas { width: calc(76px * var(--ui-scale)); }
+    .pc-key { display: none !important; }
   }
 
   #replayControls {
@@ -252,8 +269,8 @@
   .replay-seek::-webkit-slider-thumb { width: 22px; height: 22px; cursor: pointer; }
   .replay-transport { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
   @media (max-height: 520px) and (orientation: landscape) {
-    #replayControls { padding: 5px max(12px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); gap: 4px; }
-    .replay-timeline-wrap { height: 34px; }
+    #replayControls { padding: 4px max(12px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); gap: 4px; }
+    .replay-timeline-wrap { height: 32px; }
   }
 
   .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(4, 7, 16, 0.84); z-index: 200; align-items: center; justify-content: center; padding: 14px; backdrop-filter: blur(4px); }
@@ -937,57 +954,118 @@
     return { current, next, normalAchCount, normalTotal, impAchCount, impTotal };
   }
 
-  const SFX = (() => {
-    let ctx = null, muted = false, sfxVolume = 0.7, engineOsc = null, engineGain = null, engineFilter = null;
-    function unlock() {
-      if (muted) return;
+  /* =========================================================================
+     UNIFIED AUDIO ENGINE (SFX + BGM)
+     ========================================================================= */
+  const AudioEngine = (() => {
+    let ctx = null, masterGain = null, muted = false;
+
+    function ensureContext() {
       try {
-        if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; ctx = new AC(); }
-        if (ctx.state === "suspended") ctx.resume().catch(() => {});
-      } catch (e) {}
-    }
-    function ensureRunning() {
-      if (muted) return null;
-      try {
-        if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; ctx = new AC(); }
-        if (ctx.state === "suspended") { ctx.resume().catch(() => {}); return null; }
-        return ctx.state === "running" ? ctx : null;
+        if (!ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          ctx = new AC();
+          masterGain = ctx.createGain();
+          masterGain.gain.value = muted ? 0 : 1;
+          masterGain.connect(ctx.destination);
+        }
+        return ctx;
       } catch (e) { return null; }
     }
-    function setMute(m) { muted = !!m; if (muted) stopEngine(); }
+
+    function unlock() {
+      const c = ensureContext();
+      if (!c) return null;
+      if (!muted && !document.hidden && c.state === "suspended") {
+        c.resume().catch(() => {});
+      }
+      return c;
+    }
+
+    function getRunningContext() {
+      if (muted || document.hidden) return null;
+      const c = ensureContext();
+      if (!c) return null;
+      if (c.state === "suspended") {
+        c.resume().catch(() => {});
+        return null;
+      }
+      return c.state === "running" ? c : null;
+    }
+
+    function setMute(m) {
+      muted = !!m;
+      if (masterGain && ctx) {
+        try {
+          masterGain.gain.cancelScheduledValues(ctx.currentTime);
+          masterGain.gain.setValueAtTime(muted ? 0 : 1, ctx.currentTime);
+        } catch (_) {}
+      }
+      if (!muted && !document.hidden) unlock();
+    }
+
+    function suspend() {
+      if (ctx && ctx.state === "running") {
+        ctx.suspend().catch(() => {});
+      }
+    }
+
+    return {
+      ensureContext, unlock, getRunningContext, suspend,
+      getDestination: () => masterGain || (ctx ? ctx.destination : null),
+      setMute, isMuted: () => muted
+    };
+  })();
+
+  const SFX = (() => {
+    let sfxVolume = 0.7, engineOsc = null, engineGain = null, engineFilter = null;
+
     function playTone(freq, dur, type = "sine", vol = 0.12, slideTo = null) {
       try {
-        const c = ensureRunning(); if (!c) return;
+        const c = AudioEngine.getRunningContext(), dest = AudioEngine.getDestination();
+        if (!c || !dest) return;
         const f = Number.isFinite(freq) ? Math.max(20, freq) : 440;
         const d = Number.isFinite(dur) ? Math.max(0.02, dur) : 0.1;
         const t = c.currentTime, osc = c.createOscillator(), g = c.createGain();
         osc.type = type; osc.frequency.setValueAtTime(f, t);
         if (slideTo && Number.isFinite(slideTo)) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t + d);
-        g.gain.setValueAtTime(vol * sfxVolume, t); g.gain.exponentialRampToValueAtTime(0.001, t + d);
-        osc.connect(g); g.connect(c.destination); osc.start(t); osc.stop(t + d + 0.02);
+        g.gain.setValueAtTime(Math.max(0.0001, vol * sfxVolume), t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+        osc.connect(g); g.connect(dest);
+        osc.onended = () => { try { osc.disconnect(); g.disconnect(); } catch (_) {} };
+        osc.start(t); osc.stop(t + d + 0.02);
       } catch (e) {}
     }
+
     function playNoise(dur, vol = 0.12, filterFreq = 900, highpass = false) {
       try {
-        const c = ensureRunning(); if (!c) return;
+        const c = AudioEngine.getRunningContext(), dest = AudioEngine.getDestination();
+        if (!c || !dest) return;
         const t = c.currentTime, len = Math.max(64, Math.floor(c.sampleRate * dur));
         const buf = c.createBuffer(1, len, c.sampleRate), data = buf.getChannelData(0);
         for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
         const src = c.createBufferSource(); src.buffer = buf;
         const filt = c.createBiquadFilter(); filt.type = highpass ? "highpass" : "lowpass"; filt.frequency.setValueAtTime(filterFreq, t);
-        const g = c.createGain(); g.gain.setValueAtTime(vol * sfxVolume, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-        src.connect(filt); filt.connect(g); g.connect(c.destination); src.start(t);
+        const g = c.createGain();
+        g.gain.setValueAtTime(Math.max(0.0001, vol * sfxVolume), t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        src.connect(filt); filt.connect(g); g.connect(dest);
+        src.onended = () => { try { src.disconnect(); filt.disconnect(); g.disconnect(); } catch (_) {} };
+        src.start(t);
       } catch (e) {}
     }
+
     function updateEngine(rpmRatio, gasOn, airborne) {
-      if (muted) { stopEngine(); return; }
+      if (AudioEngine.isMuted() || document.hidden) { stopEngine(); return; }
       try {
-        const c = ensureRunning(); if (!c) return;
+        const c = AudioEngine.getRunningContext(), dest = AudioEngine.getDestination();
+        if (!c || !dest) return;
         const safeRpm = Number.isFinite(rpmRatio) ? Math.min(1.5, Math.max(0, rpmRatio)) : 0;
         if (!engineOsc) {
           engineOsc = c.createOscillator(); engineFilter = c.createBiquadFilter(); engineGain = c.createGain();
           engineOsc.type = "sawtooth"; engineFilter.type = "lowpass"; engineFilter.frequency.value = 650; engineGain.gain.value = 0.0001;
-          engineOsc.connect(engineFilter); engineFilter.connect(engineGain); engineGain.connect(c.destination); engineOsc.start();
+          engineOsc.connect(engineFilter); engineFilter.connect(engineGain); engineGain.connect(dest); engineOsc.start();
         }
         const t = c.currentTime;
         engineOsc.frequency.setTargetAtTime(85 + safeRpm * 280 + (airborne && gasOn ? 65 : 0), t, 0.04);
@@ -995,6 +1073,7 @@
         engineGain.gain.setTargetAtTime((gasOn ? 0.06 : 0.018) * sfxVolume, t, 0.05);
       } catch (e) { stopEngine(); }
     }
+
     function stopEngine() {
       if (engineOsc) {
         try { engineOsc.stop(); } catch (e) {}
@@ -1004,10 +1083,15 @@
       }
       engineOsc = null; engineGain = null; engineFilter = null;
     }
+
     return {
-      unlock, setVolume: v => { sfxVolume = Math.max(0, Math.min(1, v)); }, setMute, isMuted: () => muted, updateEngine, stopEngine,
-      click: () => { unlock(); playTone(520, 0.06, "triangle", 0.08, 700); },
-      buy: () => { unlock(); playTone(660, 0.09, "sine", 0.12); setTimeout(() => playTone(990, 0.16, "sine", 0.13), 70); },
+      unlock: () => AudioEngine.unlock(),
+      setVolume: v => { sfxVolume = Math.max(0, Math.min(1, v)); },
+      setMute: m => { AudioEngine.setMute(m); if (m) stopEngine(); },
+      isMuted: () => AudioEngine.isMuted(),
+      updateEngine, stopEngine,
+      click: () => { AudioEngine.unlock(); playTone(520, 0.06, "triangle", 0.08, 700); },
+      buy: () => { AudioEngine.unlock(); playTone(660, 0.09, "sine", 0.12); setTimeout(() => playTone(990, 0.16, "sine", 0.13), 70); },
       launch: () => { playNoise(0.32, 0.14, 1400, true); playTone(220, 0.25, "sawtooth", 0.07, 560); },
       flip: (n) => { const notes = [523, 659, 784, 1046, 1318]; const f = notes[Math.min(notes.length - 1, Math.max(0, n - 1))]; playTone(f, 0.16, "triangle", 0.14, f * 1.15); },
       land: (perfect) => { playTone(135, 0.18, "sine", 0.18, 45); playNoise(0.14, 0.12, 420); if (perfect) { setTimeout(() => playTone(784, 0.12, "triangle", 0.12), 50); setTimeout(() => playTone(1046, 0.22, "triangle", 0.13), 140); } },
@@ -1017,7 +1101,10 @@
   })();
 
   const BGM = (() => {
-    let audio = null, timer = null, step = 0, nextTime = 0, playing = false, style = 'race', volume = 0.28, muted = false;
+    let timer = null, step = 0, nextTime = 0, playing = false, userPaused = false;
+    let style = "race", volume = 0.28, generationId = 0;
+    const activeNodes = new Set();
+
     const tunes = {
       hobby:   {bpm:144, wave:'triangle', lead:[72,76,79,76,74,77,81,77,72,76,79,84,81,79,76,74], bass:[48,48,55,55,53,53,55,55], chord:[60,64,67]},
       race:    {bpm:174, wave:'sawtooth', lead:[64,67,71,76,74,71,67,64,69,72,76,81,79,76,72,69], bass:[40,40,43,43,45,45,43,43], chord:[64,67,71]},
@@ -1027,41 +1114,120 @@
       rock:    {bpm:164, wave:'square',   lead:[64,64,67,69,71,69,67,64,62,64,67,71,74,71,69,67], bass:[40,40,43,43,38,38,43,43], chord:[52,55,59]},
       victory: {bpm:138, wave:'triangle', lead:[72,72,76,79,84,79,81,79,77,76,74,72,74,76,79,84], bass:[48,55,48,55,53,48,55,43], chord:[60,64,67]}
     };
-    function note(midi, time, duration, wave, gain) {
-      if (!audio || !Number.isFinite(time)) return;
-      const o = audio.createOscillator(), g = audio.createGain();
-      o.type = wave; o.frequency.value = 440 * Math.pow(2, (midi - 69) / 12);
-      g.gain.setValueAtTime(0.0001, time);
-      g.gain.linearRampToValueAtTime(Math.max(0.0001, gain * volume), time + 0.012);
-      g.gain.exponentialRampToValueAtTime(0.0001, time + duration);
-      o.connect(g); g.connect(audio.destination); o.start(time); o.stop(time + duration + 0.02);
+
+    function flushActiveNodes() {
+      const c = AudioEngine.ensureContext();
+      const now = c ? c.currentTime : 0;
+      activeNodes.forEach(item => {
+        try {
+          if (c) item.gain.gain.cancelScheduledValues(now);
+          item.gain.gain.setValueAtTime(0.0001, now);
+        } catch (_) {}
+        try { item.osc.stop(now); } catch (_) {}
+        try { item.osc.disconnect(); } catch (_) {}
+        try { item.gain.disconnect(); } catch (_) {}
+      });
+      activeNodes.clear();
     }
-    function schedule() {
-      if (!playing || muted || style === 'off' || !audio || audio.state !== 'running') return;
-      const t = tunes[style], beat = 60 / t.bpm / 2;
-      while (nextTime < audio.currentTime + 0.15) {
+
+    function note(midi, time, duration, wave, gain, gen) {
+      if (gen !== generationId || !playing || AudioEngine.isMuted() || document.hidden) return;
+      const c = AudioEngine.getRunningContext(), dest = AudioEngine.getDestination();
+      if (!c || !dest || !Number.isFinite(time)) return;
+      try {
+        const o = c.createOscillator(), g = c.createGain();
+        o.type = wave;
+        o.frequency.setValueAtTime(440 * Math.pow(2, (midi - 69) / 12), time);
+        g.gain.setValueAtTime(0.0001, time);
+        g.gain.linearRampToValueAtTime(Math.max(0.0001, gain * volume), time + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+        o.connect(g); g.connect(dest);
+        const item = { osc: o, gain: g };
+        activeNodes.add(item);
+        o.onended = () => {
+          activeNodes.delete(item);
+          try { o.disconnect(); g.disconnect(); } catch (_) {}
+        };
+        o.start(time);
+        o.stop(time + duration + 0.02);
+      } catch (_) {}
+    }
+
+    function schedule(gen) {
+      if (gen !== generationId || !playing || AudioEngine.isMuted() || style === "off" || document.hidden) return;
+      const c = AudioEngine.getRunningContext();
+      if (!c) return;
+      const t = tunes[style];
+      if (!t) return;
+      const beat = 60 / t.bpm / 2;
+      if (nextTime < c.currentTime - 0.1) nextTime = c.currentTime + 0.02;
+      while (nextTime < c.currentTime + 0.15) {
         const n = step % 16;
-        note(t.lead[n], nextTime, beat * 0.85, t.wave, 0.11);
-        if (n % 2 === 0) note(t.bass[(n / 2) % 8], nextTime, beat * 1.7, 'triangle', 0.11);
-        if (n % 4 === 0) t.chord.forEach(v => note(v, nextTime, beat * 3.5, 'sine', 0.022));
-        step++; nextTime += beat;
+        note(t.lead[n], nextTime, beat * 0.85, t.wave, 0.11, gen);
+        if (n % 2 === 0) note(t.bass[(n / 2) % 8], nextTime, beat * 1.7, "triangle", 0.11, gen);
+        if (n % 4 === 0) t.chord.forEach(v => note(v, nextTime, beat * 3.5, "sine", 0.022, gen));
+        step++;
+        nextTime += beat;
       }
     }
-    function stop() { playing = false; if (timer !== null) { clearInterval(timer); timer = null; } if (audio && audio.state === 'running') audio.suspend().catch(() => {}); }
-    function start() {
-      if (style === 'off' || muted) return;
-      try {
-        if (!audio) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; audio = new AC(); }
-        const wasPlaying = playing; playing = true;
-        audio.resume().then(() => { if (!playing) return; nextTime = audio.currentTime + 0.04; if (!wasPlaying) step = 0; schedule(); }).catch(() => {});
-        if (timer === null) timer = setInterval(schedule, 40);
-      } catch (e) { playing = false; }
+
+    function stop(byUser = false) {
+      if (byUser) userPaused = true;
+      playing = false;
+      generationId++;
+      if (timer !== null) { clearInterval(timer); timer = null; }
+      flushActiveNodes();
     }
+
+    function start(byUser = false) {
+      if (byUser) userPaused = false;
+      if (userPaused || style === "off" || AudioEngine.isMuted() || document.hidden) return;
+      const c = AudioEngine.unlock();
+      if (!c) return;
+      const gen = ++generationId;
+      playing = true;
+      flushActiveNodes();
+      if (timer !== null) { clearInterval(timer); timer = null; }
+
+      const kickStart = () => {
+        if (gen !== generationId || !playing || AudioEngine.isMuted() || document.hidden) return;
+        const rc = AudioEngine.getRunningContext();
+        if (!rc) return;
+        nextTime = rc.currentTime + 0.04;
+        schedule(gen);
+      };
+
+      if (c.state === "running") {
+        kickStart();
+      } else {
+        c.resume().then(() => { kickStart(); syncMusicButton(); }).catch(() => {});
+      }
+      timer = setInterval(() => schedule(gen), 40);
+    }
+
     return {
-      start, stop, isPlaying: () => playing && !!audio && audio.state === 'running' && !muted && style !== 'off',
-      setStyle: v => { const next = tunes[v] ? v : 'off'; if (style === next) return; style = next; if (style === 'off') stop(); else if (playing) { stop(); start(); } },
+      start,
+      stop,
+      isPlaying: () => {
+        const c = AudioEngine.ensureContext();
+        return playing && !userPaused && !!c && c.state === "running" && !AudioEngine.isMuted() && style !== "off";
+      },
+      isActiveIntent: () => playing && !userPaused && !AudioEngine.isMuted() && style !== "off",
+      isUserPaused: () => userPaused,
+      setStyle: v => {
+        const next = tunes[v] ? v : "off";
+        if (style === next) return;
+        style = next;
+        const shouldContinue = playing && !userPaused && !AudioEngine.isMuted() && !document.hidden;
+        stop(false);
+        step = 0;
+        if (style !== "off" && shouldContinue) start(false);
+      },
       setVolume: v => { volume = Math.max(0, Math.min(1, v)); },
-      setMute: v => { muted = !!v; if (muted) stop(); }
+      setMute: m => {
+        AudioEngine.setMute(m);
+        if (m) stop(false);
+      }
     };
   })();
 
@@ -1144,6 +1310,46 @@
     }
     return out;
   }
+  function sanitizeLoadoutIds(rawLoadout, defEquipped) {
+    const out = { ...defEquipped };
+    if (!rawLoadout || typeof rawLoadout !== "object") return out;
+    for (const cat of Object.keys(PARTS)) {
+      const id = rawLoadout[cat];
+      if (typeof id === "string" && PARTS[cat].some(p => p.id === id)) out[cat] = id;
+    }
+    return out;
+  }
+  function sanitizeCustomPresets(rawPresets, defEquipped, defColor) {
+    if (!Array.isArray(rawPresets)) return [];
+    const validColorSet = new Set(COLORS.map(c => c.hex));
+    const result = [];
+    let hasAuto = false;
+    for (const raw of rawPresets) {
+      if (!raw || typeof raw !== "object") continue;
+      if (!raw.equipped || typeof raw.equipped !== "object") continue;
+      const rawName = typeof raw.name === "string" ? raw.name.trim().slice(0, 24) : "";
+      const isAuto = !!(raw.isAuto || rawName === AUTO_BACKUP_NAME || rawName === "_自動バックアップ");
+      if (isAuto) {
+        if (hasAuto) continue;
+        hasAuto = true;
+      }
+      const cleanName = isAuto ? AUTO_BACKUP_NAME : (rawName || `セット ${result.length + 1}`);
+      const cleanColor = (typeof raw.color === "string" && validColorSet.has(raw.color)) ? raw.color : defColor;
+      const entry = {
+        name: cleanName,
+        equipped: sanitizeLoadoutIds(raw.equipped, defEquipped),
+        color: cleanColor
+      };
+      if (isAuto) entry.isAuto = true;
+      result.push(entry);
+    }
+    return result;
+  }
+  function sanitizeAchievements(rawAchievements) {
+    if (!Array.isArray(rawAchievements)) return [];
+    const validIds = new Set(ACHIEVEMENTS.map(a => a.id));
+    return Array.from(new Set(rawAchievements.filter(id => typeof id === "string" && validIds.has(id))));
+  }
   function countRankOneInMap(rankMap) {
     if (!rankMap || typeof rankMap !== "object") return 0;
     return Object.values(rankMap).filter(r => r === 1).length;
@@ -1163,12 +1369,14 @@
     if (!Array.isArray(historyArr)) return [];
     let favCount = 0;
     const favs = [], normals = [];
-    for (const h of historyArr) {
-      if (!h) continue;
+    const sorted = historyArr.filter(h => h && typeof h === "object").sort((a, b) => (b.at || 0) - (a.at || 0));
+    for (const h of sorted) {
       if (h.favorite) {
         if (favCount < MAX_FAVORITES) { favs.push(h); favCount++; }
         else { h.favorite = false; normals.push(h); }
-      } else normals.push(h);
+      } else {
+        normals.push(h);
+      }
     }
     if (normals.length > MAX_NORMAL_HISTORY) normals.length = MAX_NORMAL_HISTORY;
     for (let i = 0; i < normals.length; i++) {
@@ -1249,35 +1457,62 @@
 
       const rawHistory = Array.isArray(parsed.history) ? parsed.history : [];
       const history = pruneHistoryList(rawHistory);
+      const validColor = COLORS.some(c => c.hex === parsed.color) ? parsed.color : def.color;
+      const customPresets = sanitizeCustomPresets(parsed.customPresets, def.equipped, def.color);
+      const achievements = sanitizeAchievements(parsed.achievements);
+      const selectedTournamentId = TOURNAMENTS.some(t => t.id === parsed.selectedTournamentId) ? parsed.selectedTournamentId : def.selectedTournamentId;
 
       const migrated = {
         ...def, ...parsed, saveVersion: 2, difficulty, progressByDifficulty, history, records,
         settings: { quality, uiScale }, equipped, owned,
-        bgmScenes: { ...def.bgmScenes, ...(parsed.bgmScenes || {}) },
-        customPresets: Array.isArray(parsed.customPresets) ? parsed.customPresets : [],
+        money: Number.isFinite(parsed.money) ? Math.max(0, Math.floor(parsed.money)) : def.money,
+        muted: !!parsed.muted,
+        bgmVolume: Number.isFinite(Number(parsed.bgmVolume)) ? Math.max(0, Math.min(100, Number(parsed.bgmVolume))) : def.bgmVolume,
+        sfxVolume: Number.isFinite(Number(parsed.sfxVolume)) ? Math.max(0, Math.min(100, Number(parsed.sfxVolume))) : def.sfxVolume,
+        cosmicSeed: Number.isFinite(parsed.cosmicSeed) ? Math.max(1, Math.floor(parsed.cosmicSeed)) : def.cosmicSeed,
+        selectedTournamentId,
+        color: validColor,
+        bgmScenes: { ...def.bgmScenes, ...(parsed.bgmScenes && typeof parsed.bgmScenes === "object" ? parsed.bgmScenes : {}) },
+        customPresets,
         demoToggle: (parsed.demoToggle && typeof parsed.demoToggle === "object") ? parsed.demoToggle : {},
-        achievements: Array.isArray(parsed.achievements) ? parsed.achievements : [],
+        achievements,
         stats
       };
       syncProgressRefs(migrated);
       return migrated;
     } catch (e) { return def; }
   }
+
+  let lastSaveErrorToastAt = 0;
+  function notifySaveFailure() {
+    const now = Date.now();
+    if (now - lastSaveErrorToastAt < 10000) return;
+    lastSaveErrorToastAt = now;
+    showToast("⚠️ セーブデータの ほぞんに しっぱいしました（ようりょう オーバーかも？ いらないリプレイを けしてみてね）");
+  }
+
   function saveState() {
+    state.saveVersion = 2;
+    syncProgressRefs(state);
     try {
-      state.saveVersion = 2;
-      syncProgressRefs(state);
       localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+      return true;
     } catch (e) {
       if (Array.isArray(state.history)) {
         const normals = state.history.filter(h => h && !h.favorite && h.replayData).reverse();
         for (const h of normals) {
           delete h.replayData;
-          try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); return; } catch (_) {}
+          try {
+            localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+            return true;
+          } catch (_) {}
         }
       }
+      notifySaveFailure();
+      return false;
     }
   }
+
   function saveAutoBackupPreset() {
     state.customPresets = Array.isArray(state.customPresets) ? state.customPresets : [];
     const idx = state.customPresets.findIndex(isAutoBackupPreset);
@@ -1916,10 +2151,21 @@
     }
     return ans;
   }
-  function reconstructSimAtStep(rec, targetStep) {
+  function reconstructSimAtStep(rec, targetStep, existingSim = null, existingStep = -1) {
+    const clampedStep = Math.max(0, Math.min(rec.stepCount, targetStep));
+    if (existingSim && existingStep >= 0 && clampedStep >= existingStep && (clampedStep - existingStep) <= KEYFRAME_INTERVAL_STEPS) {
+      for (let s = existingStep; s < clampedStep; s++) {
+        const mask = getMaskAtStep(rec.inputLog, s);
+        stepPhysics(existingSim, maskToInput(mask), FIXED_DT);
+        existingSim.events.length = 0;
+        if (existingSim.nanDetected) break;
+      }
+      const curMask = getMaskAtStep(rec.inputLog, clampedStep);
+      return { sim: existingSim, mask: curMask, inp: maskToInput(curMask) };
+    }
+
     const geo = getTrackGeometry(rec.track);
     const sim = createSimState(geo, rec.loadout, rec.diffTuning || null);
-    const clampedStep = Math.max(0, Math.min(rec.stepCount, targetStep));
     const kfs = rec.keyframes || [];
     let kfIdx = 0;
     if (kfs.length > 0) {
@@ -1935,6 +2181,7 @@
     for (let s = startStep; s < clampedStep; s++) {
       const mask = getMaskAtStep(rec.inputLog, s);
       stepPhysics(sim, maskToInput(mask), FIXED_DT);
+      sim.events.length = 0;
       if (sim.nanDetected) break;
     }
     const curMask = getMaskAtStep(rec.inputLog, clampedStep);
@@ -2360,6 +2607,7 @@
     if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
     if (layoutRafId !== null) { cancelAnimationFrame(layoutRafId); layoutRafId = null; }
     if (demoTimeoutId !== null) { clearTimeout(demoTimeoutId); demoTimeoutId = null; }
+    if (replayContext && replayContext.seekRafId !== null) { cancelAnimationFrame(replayContext.seekRafId); replayContext.seekRafId = null; }
   }
   function resizeCanvas() {
     const parent = canvas.parentElement; if (!parent) return;
@@ -2370,7 +2618,7 @@
     const targetW = Math.max(240, Math.floor(rect.width * scaleDpr));
     const targetH = Math.max(160, Math.floor(rect.height * scaleDpr));
     if (canvas.width !== targetW || canvas.height !== targetH) { canvas.width = targetW; canvas.height = targetH; }
-    if (stageMode === "REPLAY" && replayContext) drawReplayTimeline();
+    if (stageMode === "REPLAY" && replayContext) { replayContext.timelineCacheW = 0; drawReplayTimeline(); }
   }
   function scheduleLayoutResize() {
     resizeCanvas();
@@ -2482,29 +2730,58 @@
 
     replayContext = {
       replayData, ghostChoices: validGhosts,
-      selectedGhostIdx: validGhosts.length > 0 ? 0 : -1, ghostSim: null,
+      selectedGhostIdx: validGhosts.length > 0 ? 0 : -1, ghostSim: null, ghostStep: -1, ghostKeyIdx: -1,
       playing: true, speed: 1, curStep: 0, totalSteps, duration,
       sim: initial.sim, curMask: initial.mask, lastInput: initial.inp,
-      cam: { x: initial.sim.x + 3.5, y: 3.2, zoom: 17 }, particles: [], popups: [], onExit
+      cam: { x: initial.sim.x + 3.5, y: 3.2, zoom: 17 }, particles: [], popups: [], onExit,
+      timelineCacheCanvas: document.createElement("canvas"), timelineCacheW: 0, timelineCacheH: 0,
+      seekRafId: null, pendingSeekStep: null
     };
     if (validGhosts.length > 0) sel.value = "0";
     updateReplaySpeedButtons(); updateReplayPlayButton();
 
-    gameStage.classList.add("active"); updateTouchVisibility(); scheduleLayoutResize(); drawReplayTimeline(); startLoop();
+    gameStage.classList.add("active"); updateTouchVisibility(); scheduleLayoutResize(); seekReplayToStep(0, true); startLoop();
   }
 
-  function seekReplayToStep(targetStep) {
+  function seekReplayToStep(targetStep, force = false) {
     if (!replayContext) return;
-    const clamped = Math.max(0, Math.min(replayContext.totalSteps, Math.round(targetStep)));
-    replayContext.curStep = clamped;
-    const res = reconstructSimAtStep(replayContext.replayData, clamped);
-    replayContext.sim = res.sim; replayContext.curMask = res.mask; replayContext.lastInput = res.inp;
+    const rc = replayContext;
+    const clamped = Math.max(0, Math.min(rc.totalSteps, Math.round(targetStep)));
+    if (!force && clamped === rc.curStep && rc.ghostKeyIdx === rc.selectedGhostIdx) return;
 
-    if (replayContext.selectedGhostIdx >= 0 && replayContext.ghostChoices[replayContext.selectedGhostIdx]) {
-      const gRec = replayContext.ghostChoices[replayContext.selectedGhostIdx].replayData;
-      replayContext.ghostSim = reconstructSimAtStep(gRec, Math.min(gRec.stepCount, clamped)).sim;
-    } else replayContext.ghostSim = null;
+    const prevStep = force ? -1 : rc.curStep;
+    const res = reconstructSimAtStep(rc.replayData, clamped, force ? null : rc.sim, prevStep);
+    rc.curStep = clamped;
+    rc.sim = res.sim; rc.curMask = res.mask; rc.lastInput = res.inp;
+
+    if (rc.selectedGhostIdx >= 0 && rc.ghostChoices[rc.selectedGhostIdx]) {
+      const gRec = rc.ghostChoices[rc.selectedGhostIdx].replayData;
+      const gTarget = Math.min(gRec.stepCount, clamped);
+      const sameGhost = !force && rc.ghostKeyIdx === rc.selectedGhostIdx && rc.ghostSim;
+      const gRes = reconstructSimAtStep(gRec, gTarget, sameGhost ? rc.ghostSim : null, sameGhost ? rc.ghostStep : -1);
+      rc.ghostSim = gRes.sim;
+      rc.ghostStep = gTarget;
+      rc.ghostKeyIdx = rc.selectedGhostIdx;
+    } else {
+      rc.ghostSim = null; rc.ghostStep = -1; rc.ghostKeyIdx = -1;
+    }
     updateReplayUI();
+  }
+
+  function requestReplaySeek(targetStep) {
+    if (!replayContext) return;
+    replayContext.pendingSeekStep = Math.max(0, Math.min(replayContext.totalSteps, Math.round(targetStep)));
+    if (replayContext.seekRafId !== null) return;
+    replayContext.seekRafId = requestAnimationFrame(() => {
+      if (!replayContext) return;
+      replayContext.seekRafId = null;
+      if (replayContext.pendingSeekStep !== null) {
+        const st = replayContext.pendingSeekStep;
+        replayContext.pendingSeekStep = null;
+        seekReplayToStep(st);
+        if (!replayContext.playing) renderStage(replayContext);
+      }
+    });
   }
 
   function updateReplaySpeedButtons() {
@@ -2544,6 +2821,50 @@
     drawReplayTimeline();
   }
 
+  function ensureReplayTimelineCache(rc, w, h) {
+    if (rc.timelineCacheW === w && rc.timelineCacheH === h) return;
+    rc.timelineCacheW = w; rc.timelineCacheH = h;
+    const cc = rc.timelineCacheCanvas;
+    cc.width = w; cc.height = h;
+    const bCtx = cc.getContext("2d");
+    bCtx.clearRect(0, 0, w, h);
+    bCtx.fillStyle = "#080d1a"; bCtx.fillRect(0, 0, w, h);
+
+    const { replayData, totalSteps } = rc;
+    const rows = [
+      { bit: 1, label: "↑", color: "#2ee59d" },
+      { bit: 2, label: "↓", color: "#ff3b7f" },
+      { bit: 4, label: "←", color: "#00e5ff" },
+      { bit: 8, label: "→", color: "#b56bff" }
+    ];
+    const rowH = h / 4, log = replayData.inputLog || [];
+
+    rows.forEach((rw, rIdx) => {
+      const ry = rIdx * rowH;
+      bCtx.fillStyle = rIdx % 2 === 0 ? "rgba(255,255,255,0.03)" : "rgba(0,0,0,0.1)";
+      bCtx.fillRect(0, ry, w, rowH);
+      bCtx.fillStyle = "#7a92c4"; bCtx.font = "900 9px sans-serif"; bCtx.textAlign = "left";
+      bCtx.fillText(rw.label, 3, ry + rowH - 2);
+      bCtx.fillStyle = rw.color;
+      for (let i = 0; i < log.length; i++) {
+        const st = log[i][0], msk = log[i][1];
+        if (msk & rw.bit) {
+          const nextSt = (i + 1 < log.length) ? log[i + 1][0] : totalSteps;
+          const x1 = 16 + (st / Math.max(1, totalSteps)) * (w - 18);
+          const x2 = 16 + (nextSt / Math.max(1, totalSteps)) * (w - 18);
+          bCtx.fillRect(x1, ry + 2, Math.max(1.5, x2 - x1), Math.max(3, rowH - 4));
+        }
+      }
+    });
+
+    const evs = replayData.eventLog || [];
+    evs.forEach(ev => {
+      const ex = 16 + ((ev.t / Math.max(0.01, replayData.duration)) * (w - 18));
+      bCtx.fillStyle = ev.type === "crash" ? "#ff3b7f" : ev.type === "flip" ? "#ffbe0b" : "#ffffff";
+      bCtx.fillRect(ex - 1, 0, 2, h);
+    });
+  }
+
   function drawReplayTimeline() {
     if (!replayContext) return;
     const tc = document.getElementById("replayTimelineCanvas"), wrap = document.getElementById("replayTimelineWrap");
@@ -2552,38 +2873,12 @@
     const w = Math.floor(rect.width), h = Math.floor(rect.height);
     if (tc.width !== w || tc.height !== h) { tc.width = w; tc.height = h; }
 
+    ensureReplayTimelineCache(replayContext, w, h);
     const tCtx = tc.getContext("2d");
-    tCtx.clearRect(0, 0, w, h); tCtx.fillStyle = "#080d1a"; tCtx.fillRect(0, 0, w, h);
+    tCtx.clearRect(0, 0, w, h);
+    tCtx.drawImage(replayContext.timelineCacheCanvas, 0, 0);
 
-    const { replayData, curStep, totalSteps } = replayContext;
-    const rows = [{ bit: 1, label: "↑", color: "#2ee59d" }, { bit: 2, label: "↓", color: "#ff3b7f" }, { bit: 4, label: "←", color: "#00e5ff" }, { bit: 8, label: "→", color: "#b56bff" }];
-    const rowH = h / 4, log = replayData.inputLog || [];
-
-    rows.forEach((rw, rIdx) => {
-      const ry = rIdx * rowH;
-      tCtx.fillStyle = rIdx % 2 === 0 ? "rgba(255,255,255,0.03)" : "rgba(0,0,0,0.1)";
-      tCtx.fillRect(0, ry, w, rowH);
-      tCtx.fillStyle = "#7a92c4"; tCtx.font = "900 9px sans-serif"; tCtx.textAlign = "left";
-      tCtx.fillText(rw.label, 3, ry + rowH - 2);
-      tCtx.fillStyle = rw.color;
-      for (let i = 0; i < log.length; i++) {
-        const st = log[i][0], msk = log[i][1];
-        if (msk & rw.bit) {
-          const nextSt = (i + 1 < log.length) ? log[i + 1][0] : totalSteps;
-          const x1 = 16 + (st / Math.max(1, totalSteps)) * (w - 18);
-          const x2 = 16 + (nextSt / Math.max(1, totalSteps)) * (w - 18);
-          tCtx.fillRect(x1, ry + 2, Math.max(1.5, x2 - x1), Math.max(3, rowH - 4));
-        }
-      }
-    });
-
-    const evs = replayData.eventLog || [];
-    evs.forEach(ev => {
-      const ex = 16 + ((ev.t / Math.max(0.01, replayData.duration)) * (w - 18));
-      tCtx.fillStyle = ev.type === "crash" ? "#ff3b7f" : ev.type === "flip" ? "#ffbe0b" : "#ffffff";
-      tCtx.fillRect(ex - 1, 0, 2, h);
-    });
-
+    const { curStep, totalSteps } = replayContext;
     const headX = 16 + (curStep / Math.max(1, totalSteps)) * (w - 18);
     tCtx.fillStyle = "#ffffff"; tCtx.fillRect(headX - 1.5, 0, 3, h);
     tCtx.fillStyle = "#00e5ff";
@@ -2633,7 +2928,7 @@
             if (nextStep >= rc.totalSteps) { rc.playing = false; updateReplayPlayButton(); }
           }
         }
-        updateReplayUI(); updateCamera(rc, Math.max(0.016, dt)); renderStage(rc);
+        updateCamera(rc, Math.max(0.016, dt)); renderStage(rc);
         if (stageMode === "REPLAY" && replayContext === rc) rafId = requestAnimationFrame(tick);
         return;
       }
@@ -2696,7 +2991,7 @@
       updateCamera(c, dt); renderStage(c);
 
       if (sim.finished && !c.completedHandled) {
-        c.completedHandled = true; SFX.stopEngine();
+        c.completedHandled = true; SFX.stopEngine(); clearAllInputs();
         if (c.recorder) finalizeRecorder(c.recorder, sim);
         if (stageMode === "DEMO") { demoTimeoutId = setTimeout(() => { demoTimeoutId = null; finishDemoCleanly(); }, 450); }
         else handlePlayerRunComplete(c);
@@ -2736,7 +3031,7 @@
   function drawAttitudeAndFlipHUD(c, W, H) {
     const sim = c.sim, qScale = Math.max(0.72, (canvas.width / Math.max(1, canvas.clientWidth || canvas.width)));
     const uiMul = ((state.settings && state.settings.uiScale) || 100) / 100;
-    const hudScale = Math.max(0.68, Math.min(1.35, Math.min(H / 480, W / 560) * 1.02 * uiMul));
+    const hudScale = Math.max(0.62, Math.min(1.35, Math.min(H / 480, W / 560) * 1.02 * uiMul));
     ctx.save(); ctx.translate(Math.round(12 * qScale), Math.round(36 * qScale)); ctx.scale(hudScale, hudScale);
 
     roundRectPath(ctx, 0, 0, 178, 86, 10);
@@ -2800,8 +3095,8 @@
 
   function drawAltitudeBar(c, W, H) {
     const sim = c.sim; if (!sim.airborne || sim.landed || sim.crashed) return;
-    const uiScale = Math.max(0.85, Math.min(1.25, H / 500));
-    const barW = Math.round(14 * uiScale), barX = W - barW - 14, topY = 48, botY = H - 24, barH = Math.max(80, botY - topY);
+    const uiScale = Math.max(0.75, Math.min(1.25, H / 500));
+    const barW = Math.round(14 * uiScale), barX = W - barW - 14, topY = 48, botY = H - 24, barH = Math.max(64, botY - topY);
     const groundUnder = getGroundY(sim.geo, sim.x), curH = Math.max(0, sim.y - groundUnder - WHEEL_R);
     const maxScale = Math.max(15, Math.ceil(Math.max(sim.maxHeight, curH, 15) / 10) * 10);
     const frac = Math.max(0, Math.min(1, curH / maxScale));
@@ -2985,13 +3280,13 @@
     state.stats.totalJumps++;
     if (res.distance > state.stats.bestDist) state.stats.bestDist = res.distance;
     if (res.maxHeight > state.stats.bestHeight) state.stats.bestHeight = res.maxHeight;
-    if (res.flips > state.stats.bestFlips) state.stats.bestFlips = res.flips;
+    if (!c.sim.crashed && res.flips > state.stats.bestFlips) state.stats.bestFlips = res.flips;
     if ((res.maxSpeedKmh || 0) > (state.stats.bestSpeedKmh || 0)) state.stats.bestSpeedKmh = res.maxSpeedKmh;
     if (!c.isTest && res.score > (state.stats.bestScore || 0)) state.stats.bestScore = res.score;
 
     state.records.bestDist = Math.max(state.records.bestDist || 0, res.distance);
     state.records.bestHeight = Math.max(state.records.bestHeight || 0, res.maxHeight);
-    state.records.bestFlips = Math.max(state.records.bestFlips || 0, res.flips);
+    state.records.bestFlips = Math.max(state.records.bestFlips || 0, !c.sim.crashed ? res.flips : 0);
 
     const allStagesPerfect = !c.sim.crashed && c.sim.jumpLogs.length > 0 && c.sim.jumpLogs.every(j => j.rating === "パーフェクト!");
     if (allStagesPerfect) {
@@ -3001,10 +3296,10 @@
     }
 
     unlockAchievement("a_first_jump");
-    if (res.rating === "パーフェクト!") unlockAchievement("a_perfect");
-    if (res.flips >= 1) unlockAchievement("a_flip1");
-    if (res.flips >= 2) unlockAchievement("a_flip2");
-    if (res.flips >= 3) unlockAchievement("a_flip3");
+    if (!c.sim.crashed && res.rating === "パーフェクト!") unlockAchievement("a_perfect");
+    if (!c.sim.crashed && res.flips >= 1) unlockAchievement("a_flip1");
+    if (!c.sim.crashed && res.flips >= 2) unlockAchievement("a_flip2");
+    if (!c.sim.crashed && res.flips >= 3) unlockAchievement("a_flip3");
     if (!c.sim.crashed && res.flips >= 5) unlockAchievement("a_flip5");
     if (!c.sim.crashed && res.stopAngleDeg <= 1.0) unlockAchievement("a_pinpoint_stop");
     if (c.sim.geo.isMulti && allStagesPerfect && c.sim.jumpLogs.length >= c.sim.geo.stages.length) unlockAchievement("a_multi_perfect");
@@ -3998,6 +4293,16 @@
     content.appendChild(grid);
   }
 
+  function getUnfavoriteOutcome(item) {
+    const normals = state.history
+      .filter(h => h && (h === item || !h.favorite))
+      .sort((a, b) => (b.at || 0) - (a.at || 0));
+    const rank = normals.indexOf(item);
+    if (rank >= MAX_NORMAL_HISTORY) return "drop_all";
+    if (rank >= REPLAY_KEEP_NORMAL_LIMIT && item.replayData) return "drop_replay";
+    return "keep_all";
+  }
+
   function renderHistoryTab(el) {
     const rec = state.records || { bestDist: 0, bestHeight: 0, bestFlips: 0, totalWins: 0 };
     const listAll = Array.isArray(state.history) ? state.history : [];
@@ -4106,21 +4411,18 @@
           saveState(); renderHistoryTab(el);
           showToast("⭐ おきにいりに して リプレイを まもったよ！");
         } else {
-          const curNormals = state.history.filter(h => h && !h.favorite);
-          const willLoseReplay = curNormals.length >= REPLAY_KEEP_NORMAL_LIMIT;
-          if (willLoseReplay) {
-            const ok = confirm("この りれきは ふるいため、おきにいりを やめると リプレイも りれきも きえてしまいます。ほんとうに いいですか？");
-            if (!ok) return;
-            const idx = state.history.indexOf(item);
-            if (idx >= 0) state.history.splice(idx, 1);
-            saveState(); renderHistoryTab(el);
-            showToast("🗑️ おきにいりを やめて、りれきを けしたよ。");
-            return;
+          const outcome = getUnfavoriteOutcome(item);
+          if (outcome === "drop_all") {
+            if (!confirm(`この りれきは ふるいため（ふつう枠 ${MAX_NORMAL_HISTORY}けん ちょうか）、おきにいりを やめると りれきと リプレイの両方が きえてしまいます。ほんとうに いいですか？`)) return;
+          } else if (outcome === "drop_replay") {
+            if (!confirm(`ふつう枠の リプレイほぞん数（あたらしい ${REPLAY_KEEP_NORMAL_LIMIT}けん）を こえているため、おきにいりを やめると リプレイだけ きえて きろくは のこります。いいですか？`)) return;
           }
           item.favorite = false;
           state.history = pruneHistoryList(state.history);
           saveState(); renderHistoryTab(el);
-          showToast("おきにいりを やめたよ。");
+          if (outcome === "drop_all") showToast("🗑️ おきにいりを やめて、ふるいりれきを せいりしたよ。");
+          else if (outcome === "drop_replay") showToast("おきにいりを やめたよ（きろくは のこっています）。");
+          else showToast("おきにいりを やめたよ。");
         }
       };
 
@@ -4288,8 +4590,8 @@
     }
     if (stageMode === "REPLAY" && replayContext) {
       if (e.code === "Space") { e.preventDefault(); replayContext.playing = !replayContext.playing; updateReplayPlayButton(); }
-      else if (e.code === "ArrowLeft") { e.preventDefault(); replayContext.playing = false; updateReplayPlayButton(); seekReplayToStep(replayContext.curStep - 4); }
-      else if (e.code === "ArrowRight") { e.preventDefault(); replayContext.playing = false; updateReplayPlayButton(); seekReplayToStep(replayContext.curStep + 4); }
+      else if (e.code === "ArrowLeft") { e.preventDefault(); replayContext.playing = false; updateReplayPlayButton(); seekReplayToStep(replayContext.curStep - 4); renderStage(replayContext); }
+      else if (e.code === "ArrowRight") { e.preventDefault(); replayContext.playing = false; updateReplayPlayButton(); seekReplayToStep(replayContext.curStep + 4); renderStage(replayContext); }
       return;
     }
     if (stageMode !== "RUN" || document.querySelector(".modal-backdrop.active")) return;
@@ -4303,7 +4605,9 @@
   window.addEventListener("blur", clearAllInputs);
   window.addEventListener("pointerdown", (e) => {
     SFX.unlock();
-    if (!e.target.closest("#bgmToggle, #stageBgmToggle")) BGM.start();
+    if (!e.target.closest("#bgmToggle, #stageBgmToggle") && !BGM.isUserPaused() && !BGM.isPlaying()) {
+      BGM.start(false);
+    }
     syncMusicButton();
     if (!e.target.closest("#diffMenuWrap")) closeDiffPopover();
   }, { passive: true });
@@ -4322,21 +4626,30 @@
   document.getElementById("btnRepPlayPause").onclick = () => {
     if (!replayContext) return;
     SFX.click();
-    if (!replayContext.playing && replayContext.curStep >= replayContext.totalSteps) seekReplayToStep(0);
+    if (!replayContext.playing && replayContext.curStep >= replayContext.totalSteps) seekReplayToStep(0, true);
     replayContext.playing = !replayContext.playing; updateReplayPlayButton();
   };
-  document.getElementById("btnRepStepBack").onclick = () => { if (!replayContext) return; SFX.click(); replayContext.playing = false; updateReplayPlayButton(); seekReplayToStep(replayContext.curStep - 4); };
-  document.getElementById("btnRepStepFwd").onclick = () => { if (!replayContext) return; SFX.click(); replayContext.playing = false; updateReplayPlayButton(); seekReplayToStep(replayContext.curStep + 4); };
+  document.getElementById("btnRepStepBack").onclick = () => {
+    if (!replayContext) return;
+    SFX.click(); replayContext.playing = false; updateReplayPlayButton();
+    seekReplayToStep(replayContext.curStep - 4); renderStage(replayContext);
+  };
+  document.getElementById("btnRepStepFwd").onclick = () => {
+    if (!replayContext) return;
+    SFX.click(); replayContext.playing = false; updateReplayPlayButton();
+    seekReplayToStep(replayContext.curStep + 4); renderStage(replayContext);
+  };
   document.querySelectorAll(".rep-spd").forEach(b => { b.onclick = () => { if (!replayContext) return; SFX.click(); replayContext.speed = Number(b.dataset.spd) || 1; updateReplaySpeedButtons(); }; });
   document.getElementById("repSeekBar").addEventListener("input", (e) => {
     if (!replayContext) return;
     replayContext.playing = false; updateReplayPlayButton();
-    seekReplayToStep(Math.round((Number(e.target.value) / 1000) * replayContext.totalSteps));
+    requestReplaySeek(Math.round((Number(e.target.value) / 1000) * replayContext.totalSteps));
   });
   document.getElementById("repGhostSelect").addEventListener("change", (e) => {
     if (!replayContext) return;
     SFX.click(); replayContext.selectedGhostIdx = e.target.value === "none" ? -1 : Number(e.target.value);
-    seekReplayToStep(replayContext.curStep);
+    seekReplayToStep(replayContext.curStep, true);
+    if (!replayContext.playing) renderStage(replayContext);
   });
 
   const tlWrap = document.getElementById("replayTimelineWrap");
@@ -4345,12 +4658,13 @@
     if (!replayContext) return;
     const rect = tlWrap.getBoundingClientRect();
     const frac = Math.max(0, Math.min(1, (clientX - rect.left - 16) / Math.max(10, rect.width - 18)));
-    replayContext.playing = false; updateReplayPlayButton(); seekReplayToStep(Math.round(frac * replayContext.totalSteps));
+    replayContext.playing = false; updateReplayPlayButton();
+    requestReplaySeek(Math.round(frac * replayContext.totalSteps));
   };
   tlWrap.addEventListener("pointerdown", (e) => { e.preventDefault(); tlDragging = true; try { tlWrap.setPointerCapture(e.pointerId); } catch (_) {} scrubTimelineAt(e.clientX); });
   tlWrap.addEventListener("pointermove", (e) => { if (tlDragging) scrubTimelineAt(e.clientX); });
   const endTlDrag = () => { tlDragging = false; };
-  tlWrap.addEventListener("pointerup", endTlDrag); tlWrap.addEventListener("pointercancel", endTlDrag);
+  tlWrap.addEventListener("pointerup", endTlDrag); tlWrap.addEventListener("pointercancel", endTlDrag); tlWrap.addEventListener("lostpointercapture", endTlDrag);
 
   for (const id of ["testSelectModal", "settingsModal", "copyRivalModal"]) {
     document.getElementById(id).addEventListener("click", (e) => { if (e.target.id === id) { SFX.click(); e.currentTarget.classList.remove("active"); } });
@@ -4360,7 +4674,12 @@
   document.getElementById("btnCopyGoShop").onclick = () => { SFX.click(); document.getElementById("copyRivalModal").classList.remove("active"); currentTab = "shop"; renderCurrentTab(); };
 
   document.querySelectorAll(".tab-btn").forEach(btn => { btn.onclick = () => { SFX.click(); currentTab = btn.dataset.tab; renderCurrentTab(); }; });
-  document.getElementById("btnMute").onclick = () => { state.muted = !state.muted; SFX.setMute(state.muted); BGM.setMute(state.muted); syncMusicButton(); saveState(); updateHeader(); };
+  document.getElementById("btnMute").onclick = () => {
+    state.muted = !state.muted;
+    SFX.setMute(state.muted); BGM.setMute(state.muted);
+    if (!state.muted && !BGM.isUserPaused()) BGM.start(false);
+    syncMusicButton(); saveState(); updateHeader();
+  };
   document.getElementById("btnSettings").onclick = () => { SFX.click(); openSettingsModal(); };
   btnDiffPill.onclick = (e) => { e.stopPropagation(); SFX.click(); toggleDiffPopover(); };
   document.getElementById("btnCloseSettings").onclick = () => { SFX.click(); document.getElementById("settingsModal").classList.remove("active"); };
@@ -4426,12 +4745,34 @@
   document.getElementById('stageBgmToggle').addEventListener('click', () => document.getElementById('bgmToggle').click());
   document.getElementById('bgmVolume').addEventListener('input', e => { state.bgmVolume = Number(e.target.value); BGM.setVolume(state.bgmVolume / 100); saveState(); });
   document.getElementById('sfxVolume').addEventListener('input', e => { state.sfxVolume = Number(e.target.value); SFX.setVolume(state.sfxVolume / 100); saveState(); });
-  document.getElementById('bgmToggle').addEventListener('click', () => { if (BGM.isPlaying()) BGM.stop(); else BGM.start(); syncMusicButton(); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { BGM.stop(); SFX.stopEngine(); syncMusicButton(); } else { BGM.start(); syncMusicButton(); } });
+  document.getElementById('bgmToggle').addEventListener('click', () => {
+    if (BGM.isPlaying() || BGM.isActiveIntent()) BGM.stop(true);
+    else BGM.start(true);
+    syncMusicButton();
+  });
+
+  let wasBgmPlayingBeforeHide = false;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      wasBgmPlayingBeforeHide = BGM.isActiveIntent();
+      BGM.stop(false);
+      SFX.stopEngine();
+      AudioEngine.suspend();
+      clearAllInputs();
+      syncMusicButton();
+    } else {
+      if (wasBgmPlayingBeforeHide && !state.muted && !BGM.isUserPaused()) {
+        AudioEngine.unlock();
+        BGM.start(false);
+      }
+      wasBgmPlayingBeforeHide = false;
+      syncMusicButton();
+    }
+  });
 
   applyUiSettings();
   SFX.setMute(state.muted); BGM.setMute(state.muted);
-  applySceneBgm(sceneForTab(currentTab)); BGM.start();
+  applySceneBgm(sceneForTab(currentTab)); BGM.start(false);
   renderCurrentTab(); syncMusicButton(); syncFullscreenButton();
   if (!state.initialized) openStarterModal();
 })();
