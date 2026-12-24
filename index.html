@@ -44,6 +44,23 @@
   }
   .stat-pill.money { border-color: rgba(255, 190, 11, 0.5); color: var(--gold); }
   .stat-pill.diff { cursor: pointer; border-color: rgba(0, 229, 255, 0.45); color: var(--cyan); }
+  .stat-pill.diff:hover { background: #142246; border-color: var(--cyan); }
+  .diff-menu-wrap { position: relative; display: inline-flex; }
+  .diff-popover {
+    position: absolute; top: calc(100% + 6px); right: 0; width: min(290px, 88vw);
+    background: #121c38; border: 2px solid var(--cyan); border-radius: 14px; padding: 8px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75); z-index: 250;
+    display: none; flex-direction: column; gap: 6px;
+  }
+  .diff-popover.active { display: flex; }
+  .diff-opt {
+    background: #18254a; border: 1.5px solid var(--border); border-radius: 10px;
+    padding: 8px 10px; text-align: left; display: flex; flex-direction: column; gap: 2px; transition: 0.12s;
+  }
+  .diff-opt:hover { background: #213263; }
+  .diff-opt.active { background: #153466; border-color: var(--cyan); box-shadow: 0 0 10px rgba(0, 229, 255, 0.25); }
+  .diff-opt-head { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 900; gap: 6px; }
+  .diff-opt-desc { font-size: 11px; color: var(--text-dim); line-height: 1.35; }
   .btn-icon { background: #1b2749; border: 1.5px solid var(--border); border-radius: 10px; padding: 6px 11px; font-size: calc(12.5px * var(--ui-scale)); font-weight: 800; transition: 0.15s; }
   .btn-icon:hover { background: #263766; }
   .tabs { display: flex; gap: 8px; margin: 12px 0; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
@@ -64,6 +81,11 @@
   .card { background: var(--bg-card); border: 2px solid var(--border); border-radius: var(--radius); padding: 13px; display: flex; flex-direction: column; gap: 8px; position: relative; transition: transform 0.12s, border-color 0.15s; }
   .card.selected { border-color: var(--cyan); box-shadow: 0 0 18px rgba(0, 229, 255, 0.2); }
   .card.locked { opacity: 0.72; background: #101629; border-style: dashed; }
+  .card.impossible {
+    background: linear-gradient(145deg, #27123b, #191334);
+    border-color: rgba(255, 59, 127, 0.68); box-shadow: 0 0 16px rgba(181, 107, 255, 0.22);
+  }
+  .card.impossible.selected { border-color: var(--gold); box-shadow: 0 0 22px rgba(255, 190, 11, 0.45); }
   .card-title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .card-title { font-size: calc(15.5px * var(--ui-scale)); font-weight: 900; }
   .badge { font-size: 11px; font-weight: 900; padding: 3px 8px; border-radius: 999px; background: #273869; color: #dbe9ff; white-space: nowrap; }
@@ -85,12 +107,13 @@
   .track-specs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; background: #0e1528; border-radius: 10px; padding: 8px; font-size: 12px; }
   .spec-item span { color: var(--text-dim); display: block; font-size: 11px; }
   .spec-item strong { color: #fff; font-size: 13px; }
+  .tourn-medals { display: flex; flex-wrap: wrap; gap: 4px; }
   .garage-layout { display: grid; grid-template-columns: 365px 1fr; gap: 14px; }
   @media (max-width: 900px) { .garage-layout { grid-template-columns: 1fr; } }
   .garage-preview-box { background: linear-gradient(180deg, #0c1428, #142244); border: 2px solid var(--border); border-radius: var(--radius); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
   #garageCanvas { width: 100%; height: 155px; background: radial-gradient(circle at 50% 35%, #1d2f5e, #0b1020); border-radius: 10px; border: 1px solid #2b3f73; }
   .stat-bar-row { display: flex; align-items: center; gap: 8px; font-size: 12px; }
-  .stat-bar-label { width: 104px; color: var(--text-dim); font-weight: 800; flex-shrink: 0; }
+  .stat-bar-label { width: 108px; color: var(--text-dim); font-weight: 800; flex-shrink: 0; }
   .stat-bar-track { flex: 1; height: 10px; background: #0b1020; border-radius: 999px; overflow: hidden; border: 1px solid #263560; }
   .stat-bar-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
   .stat-bar-val { width: 62px; text-align: right; font-weight: 900; font-size: 11px; white-space: nowrap; }
@@ -98,8 +121,9 @@
   .cat-pill { background: #141d38; border: 1.5px solid var(--border); border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 900; color: var(--text-dim); }
   .cat-pill.active { background: #1a3869; border-color: var(--cyan); color: var(--cyan); }
   .color-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  .swatch { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #fff; cursor: pointer; transition: transform 0.12s; }
+  .swatch { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #fff; cursor: pointer; transition: transform 0.12s; position: relative; display: flex; align-items: center; justify-content: center; font-size: 11px; }
   .swatch.active { transform: scale(1.18); box-shadow: 0 0 0 3px var(--cyan); }
+  .swatch.locked-swatch { opacity: 0.48; border-style: dashed; filter: grayscale(0.5); }
   .toggle-label { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 800; background: #0d1428; border: 1.5px solid var(--border); padding: 7px 11px; border-radius: 10px; cursor: pointer; }
   .toggle-label input { width: 18px; height: 18px; accent-color: var(--cyan); cursor: pointer; }
 
@@ -121,7 +145,16 @@
   .records-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 8px; margin-bottom: 12px; }
   .best-by-tourn { display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 6px; margin-bottom: 12px; }
 
-  /* 履歴カード（簡略デザイン） */
+  .rank-banner {
+    background: linear-gradient(135deg, #16244b, #1d1542);
+    border: 2px solid var(--gold); border-radius: var(--radius);
+    padding: 12px 14px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .rank-banner-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .ach-prog-wrap { display: flex; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 800; color: var(--text-dim); }
+  .ach-prog-track { flex: 1; height: 8px; background: #0b1020; border-radius: 999px; overflow: hidden; border: 1px solid #293c6e; }
+  .ach-prog-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--cyan), var(--green)); transition: width 0.25s; }
+
   .hist-card { background: var(--bg-card); border: 2px solid var(--border); border-radius: var(--radius); padding: 11px; display: flex; flex-direction: column; gap: 7px; transition: border-color 0.15s; }
   .hist-card.selected { border-color: var(--cyan); box-shadow: 0 0 16px rgba(0, 229, 255, 0.2); }
   .hist-meta-row { display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; color: var(--text-dim); }
@@ -167,8 +200,7 @@
   #gameStage .touch-group { display: flex; gap: 10px; pointer-events: auto; }
   .touch-btn {
     pointer-events: auto; touch-action: none;
-    width: calc(74px * var(--ui-scale)); height: calc(60px * var(--ui-scale));
-    border-radius: 16px;
+    width: calc(74px * var(--ui-scale)); height: calc(60px * var(--ui-scale)); border-radius: 16px;
     background: rgba(18, 28, 56, 0.78); border: 2px solid rgba(0, 229, 255, 0.6); color: #fff;
     font-size: calc(12.5px * var(--ui-scale)); font-weight: 900;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
@@ -250,7 +282,8 @@
   @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
   .starter-choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .starter-card { background: #0d152a; border: 2px solid var(--border); border-radius: 12px; padding: 10px 6px; text-align: center; cursor: pointer; transition: 0.15s; }
-  .starter-card.active { border-color: var(--cyan); background: #162b52; }
+  .starter-card.active { border-color: var(--cyan); background: #162b52; box-shadow: 0 0 12px rgba(0, 229, 255, 0.25); }
+  .starter-diff-desc { background: #0b1122; border: 1.5px solid #2b3f73; border-radius: 10px; padding: 9px 11px; font-size: 12px; line-height: 1.55; color: #dce7ff; }
   .parts-mini-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px 10px; font-size: 12px; background: #0c1326; padding: 8px 10px; border-radius: 10px; }
 
   .settings-section { background: #0d1428; border: 1.5px solid var(--border); border-radius: 12px; padding: 11px 12px; display: flex; flex-direction: column; gap: 8px; }
@@ -279,7 +312,10 @@
     <div class="top-stats">
       <div class="stat-pill money">💰 <span id="uiMoney">0</span>G</div>
       <div class="stat-pill" id="uiBodyPill">🏎️ バギー</div>
-      <button class="stat-pill diff" id="btnDiffPill" title="なんいどを かえる">🎯 NORMAL</button>
+      <div class="diff-menu-wrap" id="diffMenuWrap">
+        <button class="stat-pill diff" id="btnDiffPill" title="むずかしさを かえる" aria-expanded="false" aria-haspopup="true">🎯 NORMAL ▾</button>
+        <div class="diff-popover" id="diffPopover" role="menu" aria-label="むずかしさを えらぶ"></div>
+      </div>
       <button class="btn-icon" id="btnMute" title="おとの ON/OFF">🔊 おと ON</button>
       <button class="btn-icon" id="btnSettings" title="せってい">⚙️ せってい</button>
       <button class="btn-icon" id="btnHelp" title="あそびかた">❓</button>
@@ -310,14 +346,14 @@
       <span class="hud-chip" style="color:var(--gold);">かいてん: <span id="hudFlips">0</span></span>
     </div>
     <div class="hud-actions">
-      <select id="stageBgmStyle" aria-label="BGM曲選択" style="background:#17274b;color:white;border:1px solid #4b6ca3;border-radius:8px;padding:4px 6px;max-width:130px;font-size:12px;">
+      <select id="stageBgmStyle" aria-label="BGMのきょくをえらぶ" style="background:#17274b;color:white;border:1px solid #4b6ca3;border-radius:8px;padding:4px 6px;max-width:130px;font-size:12px;">
         <option value="hobby">🎵 ホビー</option><option value="race">🏎️ レース</option>
-        <option value="retro">👾 レトロ</option><option value="space">🌌 宇宙</option>
+        <option value="retro">👾 レトロ</option><option value="space">🌌 うちゅう</option>
         <option value="cyber">⚡ サイバー</option><option value="rock">🎸 ロック</option>
         <option value="victory">🏆 ビクトリー</option><option value="off">BGMなし</option>
       </select>
       <button class="btn btn-primary btn-sm" id="stageBgmToggle" type="button">▶ BGM</button>
-      <button class="btn btn-ghost btn-sm" id="btnFullscreen" type="button" title="ぜんがめん">⛶ 全画面</button>
+      <button class="btn btn-ghost btn-sm" id="btnFullscreen" type="button" title="がめんを おおきく">⛶ おおきく</button>
       <button class="btn btn-ghost btn-sm" id="btnToggleTouch">🎮 ボタン</button>
       <button class="btn btn-ghost btn-sm" id="btnStageRetry">🔄 やりなおし (R)</button>
       <button class="btn btn-pink btn-sm" id="btnStageExit">◀ もどる</button>
@@ -357,25 +393,25 @@
         <span class="inp-pill" id="repIndGas">▲ アクセル</span>
       </div>
       <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-        <select id="repGhostSelect" class="select-styled" style="font-size:11.5px; padding:4px 7px; max-width:210px;" aria-label="比較ゴースト選択">
-          <option value="none">👻 ゴースト比較なし</option>
+        <select id="repGhostSelect" class="select-styled" style="font-size:11.5px; padding:4px 7px; max-width:210px;" aria-label="くらべるゴーストをえらぶ">
+          <option value="none">👻 くらべるゴーストなし</option>
         </select>
         <span id="repGhostInfo" style="font-size:11.5px; color:var(--gold); font-weight:800;"></span>
       </div>
     </div>
-    <div class="replay-timeline-wrap" id="replayTimelineWrap" title="タップ・ドラッグで時刻シーク">
+    <div class="replay-timeline-wrap" id="replayTimelineWrap" title="タップ・ドラッグで じかんを かえる">
       <canvas id="replayTimelineCanvas"></canvas>
     </div>
     <div class="replay-seek-row">
       <div class="replay-transport">
-        <button class="btn btn-primary btn-sm" id="btnRepPlayPause">⏸ 停止</button>
+        <button class="btn btn-primary btn-sm" id="btnRepPlayPause">⏸ とめる</button>
         <button class="btn btn-ghost btn-sm" id="btnRepStepBack">⏮ -1コマ</button>
         <button class="btn btn-ghost btn-sm" id="btnRepStepFwd">+1コマ ⏭</button>
         <button class="btn btn-ghost btn-sm rep-spd" data-spd="0.25">0.25x</button>
         <button class="btn btn-ghost btn-sm rep-spd" data-spd="0.5">0.5x</button>
         <button class="btn btn-primary btn-sm rep-spd" data-spd="1">1x</button>
       </div>
-      <input type="range" id="repSeekBar" class="replay-seek" min="0" max="1000" value="0" aria-label="リプレイ時刻シークバー" />
+      <input type="range" id="repSeekBar" class="replay-seek" min="0" max="1000" value="0" aria-label="リプレイじかんバー" />
       <span id="repTimeText" style="font-size:12px; font-weight:900; min-width:96px; text-align:right;">0.00s / 0.00s</span>
     </div>
   </div>
@@ -388,7 +424,7 @@
       <button class="btn btn-primary btn-sm" id="btnCloseSettings">とじる</button>
     </div>
     <div class="settings-section">
-      <div class="settings-section-title"><span>🎯 なんいど（進行は なんいど別に ほぞん）</span></div>
+      <div class="settings-section-title"><span>🎯 むずかしさ（すすみぐあいは むずかしさごとに ほぞん）</span></div>
       <div class="seg-group" id="diffSegGroup">
         <button class="seg-btn" data-diff="EASY">🌱 EASY</button>
         <button class="seg-btn" data-diff="NORMAL">🏁 NORMAL</button>
@@ -397,15 +433,15 @@
       <div id="diffHintText" style="font-size:12px; color:var(--text-dim); line-height:1.45;"></div>
     </div>
     <div class="settings-section">
-      <div class="settings-section-title"><span>🖼️ びょうが品質 ＆ UIばいりつ</span></div>
-      <div style="font-size:12px; color:var(--text-dim);">びょうが品質（おもいときは「軽量」にしてね）</div>
+      <div class="settings-section-title"><span>🖼️ がめんの きれいさ ＆ ボタンの おおきさ</span></div>
+      <div style="font-size:12px; color:var(--text-dim);">がめんの きれいさ（うごきが おもいときは「かるい」にしてね）</div>
       <div class="seg-group" id="qualitySegGroup">
-        <button class="seg-btn" data-quality="low">⚡ 軽量</button>
-        <button class="seg-btn" data-quality="standard">✨ 標準</button>
-        <button class="seg-btn" data-quality="high">💎 高画質</button>
+        <button class="seg-btn" data-quality="low">⚡ かるい</button>
+        <button class="seg-btn" data-quality="standard">✨ ふつう</button>
+        <button class="seg-btn" data-quality="high">💎 きれい</button>
       </div>
       <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-top:4px;">
-        <label for="uiScaleRange" style="font-size:12px; font-weight:800;">UI・ボタンおおきさ：<strong id="uiScaleVal" style="color:var(--cyan);">100%</strong></label>
+        <label for="uiScaleRange" style="font-size:12px; font-weight:800;">もじ・ボタンの おおきさ：<strong id="uiScaleVal" style="color:var(--cyan);">100%</strong></label>
         <div style="display:flex; align-items:center; gap:8px;">
           <input id="uiScaleRange" class="settings-range" type="range" min="75" max="125" step="5" value="100" />
           <button class="btn btn-ghost btn-sm" id="btnResetUiScale" type="button">100%</button>
@@ -413,34 +449,34 @@
       </div>
     </div>
     <div class="settings-section">
-      <div class="settings-section-title"><span>🎵 BGM ＆ おと</span></div>
+      <div class="settings-section-title"><span>🎵 BGM（おんがく） ＆ おと</span></div>
       <div class="music-panel">
-        <label for="bgmStyle">いまの曲</label>
+        <label for="bgmStyle">いまのきょく</label>
         <select id="bgmStyle">
-          <option value="hobby">ホビーゲーム風</option><option value="race">スピードレース</option>
-          <option value="retro">レトロ電子音</option><option value="space">宇宙ドリーム</option>
+          <option value="hobby">ホビーゲームふう</option><option value="race">スピードレース</option>
+          <option value="retro">レトロでんしおん</option><option value="space">うちゅうドリーム</option>
           <option value="cyber">サイバービート</option><option value="rock">ダートロック</option>
           <option value="victory">ビクトリー</option><option value="off">BGMなし</option>
         </select>
-        <button class="btn btn-primary btn-sm" id="bgmToggle" type="button">▶ BGM再生</button>
+        <button class="btn btn-primary btn-sm" id="bgmToggle" type="button">▶ BGMならす</button>
         <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; width:100%;">
-          <label for="bgmVolume">曲の音量 <input id="bgmVolume" type="range" min="0" max="100" value="28" /></label>
-          <label for="sfxVolume">効果音 <input id="sfxVolume" type="range" min="0" max="100" value="70" /></label>
+          <label for="bgmVolume">きょくの おおきさ <input id="bgmVolume" type="range" min="0" max="100" value="28" /></label>
+          <label for="sfxVolume">こうかおん <input id="sfxVolume" type="range" min="0" max="100" value="70" /></label>
         </div>
-        <div class="bgm-scene-settings" aria-label="場面ごとのBGM設定">
-          <label>大会・メニュー <select data-bgm-scene="tournament"><option value="hobby">ホビー</option><option value="race">レース</option><option value="retro">レトロ</option><option value="space">宇宙</option><option value="cyber">サイバー</option><option value="rock">ロック</option><option value="victory">ビクトリー</option><option value="off">なし</option></select></label>
-          <label>ガレージ <select data-bgm-scene="garage"><option value="hobby">ホビー</option><option value="race">レース</option><option value="retro">レトロ</option><option value="space">宇宙</option><option value="cyber">サイバー</option><option value="rock">ロック</option><option value="victory">ビクトリー</option><option value="off">なし</option></select></label>
-          <label>ショップ <select data-bgm-scene="shop"><option value="hobby">ホビー</option><option value="race">レース</option><option value="retro">レトロ</option><option value="space">宇宙</option><option value="cyber">サイバー</option><option value="rock">ロック</option><option value="victory">ビクトリー</option><option value="off">なし</option></select></label>
-          <label>走行・デモ <select data-bgm-scene="run"><option value="hobby">ホビー</option><option value="race">レース</option><option value="retro">レトロ</option><option value="space">宇宙</option><option value="cyber">サイバー</option><option value="rock">ロック</option><option value="victory">ビクトリー</option><option value="off">なし</option></select></label>
-          <label>結果画面 <select data-bgm-scene="result"><option value="hobby">ホビー</option><option value="race">レース</option><option value="retro">レトロ</option><option value="space">宇宙</option><option value="cyber">サイバー</option><option value="rock">ロック</option><option value="victory">ビクトリー</option><option value="off">なし</option></select></label>
+        <div class="bgm-scene-settings" aria-label="ばめんごとのBGMせってい">
+          <label>たいかい・メニュー <select data-bgm-scene="tournament"><option value="hobby">ホビー</option><option value="race">レース</option><option value="retro">レトロ</option><option value="space">うちゅう</option><option value="cyber">サイバー</option><option value="rock">ロック</option><option value="victory">ビクトリー</option><option value="off">なし</option></select></label>
+          <label>ガレージ <select data-bgm-scene="garage"><option value="hobby">ホビー</option><option value="race">レース</option><option value="retro">レトロ</option><option value="space">うちゅう</option><option value="cyber">サイバー</option><option value="rock">ロック</option><option value="victory">ビクトリー</option><option value="off">なし</option></select></label>
+          <label>ショップ <select data-bgm-scene="shop"><option value="hobby">ホビー</option><option value="race">レース</option><option value="retro">レトロ</option><option value="space">うちゅう</option><option value="cyber">サイバー</option><option value="rock">ロック</option><option value="victory">ビクトリー</option><option value="off">なし</option></select></label>
+          <label>はしり・デモ <select data-bgm-scene="run"><option value="hobby">ホビー</option><option value="race">レース</option><option value="retro">レトロ</option><option value="space">うちゅう</option><option value="cyber">サイバー</option><option value="rock">ロック</option><option value="victory">ビクトリー</option><option value="off">なし</option></select></label>
+          <label>けっか がめん <select data-bgm-scene="result"><option value="hobby">ホビー</option><option value="race">レース</option><option value="retro">レトロ</option><option value="space">うちゅう</option><option value="cyber">サイバー</option><option value="rock">ロック</option><option value="victory">ビクトリー</option><option value="off">なし</option></select></label>
         </div>
       </div>
     </div>
     <div class="settings-section">
-      <div class="settings-section-title"><span>📖 そうさせつめい ＆ データ</span></div>
+      <div class="settings-section-title"><span>📖 あそびかた ＆ セーブデータ</span></div>
       <div style="font-size:12px; line-height:1.6; color:#dce7ff;">
-        💻 PC：<b>↑ / W / Space</b>＝アクセル、<b>↓ / S</b>＝ブレーキ、<b>←→ / A・D</b>＝回転、<b>R</b>＝テストやりなおし<br>
-        📱 スマホ：画面下のボタンでそうさ！ ちゃくち時に<b>回転をとめて まっすぐ</b>にすると高得点！
+        💻 パソコン：<b>↑ / W / Space</b>＝アクセル、<b>↓ / S</b>＝ブレーキ、<b>←→ / A・D</b>＝かいてん、<b>R</b>＝テストやりなおし<br>
+        📱 スマホ：がめんしたの ボタンで そうさ！ ちゃくちの ときに<b>かいてんをとめて まっすぐ</b>にすると こうとくてん！
       </div>
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; padding-top:4px;">
         <button class="btn btn-pink btn-sm" id="btnResetDataInSettings">🗑️ セーブデータを けす</button>
@@ -453,7 +489,7 @@
 <div class="modal-backdrop" id="copyRivalModal">
   <div class="modal">
     <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
-      <h2 id="copyRivalTitle">📋 ライバル構成を コピー</h2>
+      <h2 id="copyRivalTitle">📋 ライバルの パーツを まねする</h2>
       <button class="btn btn-ghost btn-sm" id="btnCloseCopyModal">とじる</button>
     </div>
     <div id="copyRivalBody" style="display:flex; flex-direction:column; gap:10px; font-size:13px;"></div>
@@ -466,15 +502,20 @@
 
 <div class="modal-backdrop" id="starterModal">
   <div class="modal">
-    <h2>🚀 はじめの RCバギーを えらぼう！</h2>
+    <h2>🚀 はじめの RCバギーと むずかしさを えらぼう！</h2>
     <p style="margin:0; font-size:13px; color:var(--text-dim); line-height:1.5;">
-      かっこいい ボディと おきにいりの いろを えらんで うちゅうNo.1を めざそう！（ボディは みためだけで、つよさは おなじだよ）
+      かっこいい ボディ・いろ・むずかしさを えらんで うちゅうNo.1を めざそう！（ボディは みためだけで、つよさは おなじだよ）
     </p>
-    <canvas id="starterPreviewCanvas" width="460" height="150" style="width:100%; height:150px; background:#0b1122; border-radius:12px; border:1.5px solid var(--border);"></canvas>
+    <canvas id="starterPreviewCanvas" width="460" height="140" style="width:100%; height:140px; background:#0b1122; border-radius:12px; border:1.5px solid var(--border);"></canvas>
     <div class="starter-choices" id="starterBodyList"></div>
     <div>
       <div style="font-size:12px; font-weight:900; margin-bottom:6px; color:var(--text-dim);">🎨 いろを えらぶ</div>
       <div class="color-row" id="starterColorList"></div>
+    </div>
+    <div style="border-top:1px solid var(--border); padding-top:10px; display:flex; flex-direction:column; gap:8px;">
+      <div style="font-size:12px; font-weight:900; color:var(--cyan);">🎯 むずかしさを えらぶ（あとから うえのボタン でも かえられるよ）</div>
+      <div class="starter-choices" id="starterDiffList"></div>
+      <div class="starter-diff-desc" id="starterDiffDesc"></div>
     </div>
     <button class="btn btn-gold" id="btnStarterConfirm" style="font-size:16px; padding:12px;">この バギーで スタート！ ▶</button>
   </div>
@@ -502,9 +543,10 @@
       <div class="rank-list" id="resRankList"></div>
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end;">
-      <button class="btn btn-purple" id="btnResReplay">🎬 入力リプレイをみる</button>
+      <button class="btn btn-purple" id="btnResReplay">🎬 はしりの リプレイをみる</button>
       <button class="btn btn-ghost" id="btnResRetry" style="display:none;">🔄 もういちど テスト</button>
-      <button class="btn btn-gold" id="btnResRepeat" style="display:none;">🔁 この大会にもう一度出場</button>
+      <button class="btn btn-gold" id="btnResRepeat" style="display:none;">🔁 もういちど このたいかいに でる</button>
+      <button class="btn btn-green" id="btnResNext" style="display:none;">🚀 つぎの たいかいへ</button>
       <button class="btn btn-primary" id="btnResGarage">🔧 ガレージへ</button>
       <button class="btn btn-green" id="btnResShop">🛒 ショップへ</button>
       <button class="btn btn-gold" id="btnResClose">🏆 たいかいへ</button>
@@ -521,9 +563,10 @@
       📱 スマホ・タブレット：がめんしたの ボタンを おしてね！</p>
       <p style="margin:0 0 8px;"><strong>【かつための コツ】</strong><br>
       1. コースの <b>じめん</b> に あう <b>タイヤ</b> を つけよう！<br>
-      2. ちゃくちの しゅんかんに <b>かいてんをとめて まっすぐ</b> にすると 高スコア！ まわしっぱなしだと げんてん＆クラッシュしやすいぞ！<br>
-      3. とまったときの 角度が <b>0°に近いほど「停止姿勢ボーナス」</b>！ 転倒にきをつけよう！<br>
-      4. 上位たいかいは <b>2れんぞく・3れんぞくジャンプ</b>！ 次のジャンプ台をこえる前に、必ず一度ちゃくちしよう。空中のまま通過するとコース違反！</p>
+      2. ちゃくちの しゅんかんに <b>かいてんをとめて まっすぐ</b> にすると こうとくてん！ まわしっぱなしだと げんてん＆クラッシュしやすいぞ！<br>
+      3. とまったときの かくどが <b>0°にちかいほど「ピタッとボーナス」</b>！ ころばないように きをつけよう！<br>
+      4. うえの たいかいは <b>2れんぞく・3れんぞくジャンプ</b>！ つぎの ジャンプ台を こえるまえに、かならず 1かい ちゃくちしよう。とんだまま とおりすぎると コースいはん！<br>
+      5. たくさんの <b>🎖️ じっせき</b> を クリアして、とくべつな いろや さいこうランクを めざそう！</p>
     </div>
     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding-top:8px; border-top:1px solid var(--border);">
       <button class="btn btn-pink btn-sm" id="btnResetData">🗑️ セーブデータを けす</button>
@@ -549,9 +592,27 @@
   const KEYFRAME_INTERVAL_STEPS = 24;
 
   const DIFFICULTY_CONFIG = {
-    EASY: { label: "EASY", desc: "ぜんこくたいかい（Lv.3）まで 3位以内で開放。参加費むりょう／賞金は初回1位＋初参加ボーナス！（ショップパーツ解放なし）", maxTier: 3, powerMult: 0.84, speedMult: 0.88, spinMult: 0.90, landAccMult: 0.78, flipOffset: -1, safeMargin: 0.64, scoreMult: 1.00 },
-    NORMAL: { label: "NORMAL", desc: "ひょうじゅんバランス。すべての たいかい・パーツ解放に ちょうせん可能！", maxTier: 7, powerMult: 1.00, speedMult: 1.00, spinMult: 1.00, landAccMult: 1.00, flipOffset: 0, safeMargin: 0.50, scoreMult: 1.00 },
-    HARD: { label: "HARD", desc: "きょうてきライバルが とうじょう！ スコアボーナス+20%！ すべての たいかいに ちょうせん可能！", maxTier: 7, powerMult: 1.12, speedMult: 1.08, spinMult: 1.08, landAccMult: 1.08, flipOffset: 1, safeMargin: 0.44, scoreMult: 1.20 }
+    EASY: {
+      label: "EASY", shortLabel: "🌱 かんたん",
+      starterSummary: "はじめての人におすすめ！さんかひむりょう＆3いいないで つぎへ",
+      starterDetail: "・さんかひは ぜんぶ むりょう！ 3い いないで つぎの たいかいへ すすめるよ（ぜんこくたいかい Lv.3 まで）\n・ライバルが ちょっと ゆっくりなので、れんしゅうに ぴったり！\n・※EASYでは ショップの パーツは ふえないよ（しょうきんは はじめての 1い だけ）",
+      desc: "ぜんこくたいかい（Lv.3）まで 3い いないで つぎへ！ さんかひ むりょう／しょうきんは はじめての 1い＋はじめてさんかボーナス！（ショップの パーツは ふえないよ）",
+      maxTier: 3, powerMult: 0.84, speedMult: 0.88, spinMult: 0.90, landAccMult: 0.78, flipOffset: -1, safeMargin: 0.64, scoreMult: 1.00
+    },
+    NORMAL: {
+      label: "NORMAL", shortLabel: "🏁 ふつう",
+      starterSummary: "おすすめの 標準(ひょうじゅん)！ すべての たいかいと パーツに ちょうせん",
+      starterDetail: "・すべての たいかい（7つ）に ちょうせんできる メインの モード！\n・たいかいで かつと、ショップに つよいパーツが どんどん ふえていくよ！\n・まずは この むずかしさから はじめるのが おすすめ！",
+      desc: "ふつうの むずかしさ。すべての たいかい・ショップパーツに ちょうせん できるよ！",
+      maxTier: 7, powerMult: 1.00, speedMult: 1.00, spinMult: 1.00, landAccMult: 1.00, flipOffset: 0, safeMargin: 0.50, scoreMult: 1.00
+    },
+    HARD: {
+      label: "HARD", shortLabel: "🔥 むずかしい",
+      starterSummary: "うでに じしんのある人むけ！ ライバルは つよいけど スコア+20%",
+      starterDetail: "・ライバルの マシンが パワーアップして たくさん かいてんを きめてくる！\n・そのかわり じぶんの スコアが +20% アップする やりこみモード！\n・ショップの パーツかいほうも NORMALと おなじように すすむよ。",
+      desc: "つよい ライバルが とうじょう！ スコアボーナス +20%！ すべての たいかいに ちょうせん できるよ！",
+      maxTier: 7, powerMult: 1.12, speedMult: 1.08, spinMult: 1.08, landAccMult: 1.08, flipOffset: 1, safeMargin: 0.44, scoreMult: 1.20
+    }
   };
 
   const QUALITY_CONFIG = {
@@ -571,19 +632,34 @@
   };
 
   const COLORS = [
-    { id: "red", name: "ファイヤーあか", hex: "#ff3b5c" }, { id: "blue", name: "スカイあお", hex: "#1fa2ff" },
-    { id: "yellow", name: "サンダーきいろ", hex: "#ffcf1b" }, { id: "green", name: "ライムみどり", hex: "#2ee59d" },
-    { id: "orange", name: "サンセット橙", hex: "#ff7b29" }, { id: "purple", name: "コスモむらさき", hex: "#a855f7" },
-    { id: "white", name: "パールしろ", hex: "#edf2ff" }, { id: "black", name: "ダークくろ", hex: "#2a3147" }
+    { id: "red", name: "ファイヤーあか", hex: "#ff3b5c" },
+    { id: "blue", name: "スカイあお", hex: "#1fa2ff" },
+    { id: "yellow", name: "サンダーきいろ", hex: "#ffcf1b" },
+    { id: "green", name: "ライムみどり", hex: "#2ee59d" },
+    { id: "orange", name: "サンセットだいだい", hex: "#ff7b29" },
+    { id: "purple", name: "コスモむらさき", hex: "#a855f7" },
+    { id: "white", name: "パールしろ", hex: "#edf2ff" },
+    { id: "black", name: "ダークくろ", hex: "#2a3147" },
+    { id: "gold", name: "スターゴールド", hex: "#ffd700", reqAch: 10, unlockText: "じっせきを 10こ クリアで かいほう！" },
+    { id: "neon", name: "ネオンシアン", hex: "#00f5d4", reqAch: 18, unlockText: "じっせきを 18こ クリアで かいほう！" },
+    { id: "crimson", name: "ぎんがルビー", hex: "#ff006e", reqAllTourn: true, unlockText: "すべての たいかい(7つ)で 1い に なると かいほう！" }
   ];
+
+  function isColorUnlocked(c) {
+    if (!c) return false;
+    if (!c.reqAch && !c.reqAllTourn) return true;
+    if (c.reqAch && state.achievements.length >= c.reqAch) return true;
+    if (c.reqAllTourn && hasAchievement("a_all_tourn_win")) return true;
+    return false;
+  }
 
   const CAT_INFO = [
     { key: "body",    name: "ボディ",     icon: "🏎️", desc: "みためが かわるよ！ じっせきや たいかいで かいほう！" },
     { key: "chassis", name: "シャーシ",   icon: "🦴", desc: "くうちゅうでの まわりやすさ・おもさ・じょうぶさ！" },
-    { key: "motor",   name: "モーター",   icon: "⚡", desc: "きゅうな 台をのぼる ちから(トルク) と スピード！" },
-    { key: "battery", name: "バッテリー", icon: "🔋", desc: "スタートの かそくパワー と おもさ！" },
-    { key: "gear",    name: "ギア",       icon: "⚙️", desc: "ローより＝みじかい・きゅう／ハイより＝ながい・さいこうそく！" },
-    { key: "damper",  name: "ダンパー",   icon: "🌀", desc: "ちゃくちの ショックきゅうしゅう と かたむきの ゆとり！" },
+    { key: "motor",   name: "モーター",   icon: "⚡", desc: "きゅうな さかを のぼる ちから(トルク) と スピード！" },
+    { key: "battery", name: "バッテリー", icon: "🔋", desc: "スタートの ダッシュパワー と おもさ！" },
+    { key: "gear",    name: "ギア",       icon: "⚙️", desc: "ローより＝みじかい・きゅう／ハイより＝ながい・さいこうスピード！" },
+    { key: "damper",  name: "ダンパー",   icon: "🌀", desc: "ちゃくちの ショックを やわらげ、かたむきに つよくなる！" },
     { key: "tire",    name: "タイヤ",     icon: "🛞", desc: "コースの じめんに あわないと すべって おそくなるぞ！" }
   ];
 
@@ -592,7 +668,7 @@
       { id: "b_classic", name: "クラシック", shape: "classic", price: 0, starter: true, desc: "王道(おうどう)の RCバギー スタイル！", unlockHint: "さいしょから もっている" },
       { id: "b_baja",    name: "バハ",       shape: "baja",    price: 0, starter: true, desc: "がんじょうで パワフルな オフロード！", unlockHint: "さいしょから もっている" },
       { id: "b_aero",    name: "エアロ",     shape: "aero",    price: 0, starter: true, desc: "かぜを きって とぶ スピードけい！", unlockHint: "さいしょから もっている" },
-      { id: "b_cyber",   name: "サイバーウイング", shape: "cyber", price: 450, desc: "ひかる ウイングが かっこいい みらいマシン！", unlockHint: "じっせき「パーフェクト ちゃくち!」を たっせい（NORMAL/HARD）" },
+      { id: "b_cyber",   name: "サイバーウイング", shape: "cyber", price: 450, desc: "ひかる ウイングが かっこいい みらいマシン！", unlockHint: "じっせき「パーフェクト ちゃくち!」を クリア（NORMAL/HARD）" },
       { id: "b_magma",   name: "マグマドラゴン",   shape: "magma", price: 800, desc: "りゅうの ツノみたいな エアロパーツ！", unlockHint: "ぜんこくたいかいで 3い いじょう（NORMAL/HARD）" },
       { id: "b_galaxy",  name: "ギャラクシーX",    shape: "galaxy", price: 1500, desc: "うちゅうせん みたいな ちょうこうそく フォルム！", unlockHint: "ワールドチャンピオンシップで 3い いじょう" },
       { id: "b_phantom", name: "あんこくファントム", shape: "phantom", price: 2400, desc: "やみの ボスが のっていた なぞの ボディ！", unlockHint: "うら・あんこくカップで 1いに なる" },
@@ -602,24 +678,24 @@
       { id: "ch_normal",   name: "ノーマルプラ", price: 0, starter: true, airSpin: 1.0, weight: 1.0, durability: 1.0, desc: "あつかいやすい プラスチック製。", unlockHint: "さいしょから" },
       { id: "ch_light",    name: "かるいアルミ", price: 180, airSpin: 1.25, weight: 0.85, durability: 0.95, desc: "かるくて くうちゅうで まわりやすい！", unlockHint: "ショップで かえる（NORMAL/HARD）" },
       { id: "ch_steel",    name: "がんじょうスチール", price: 220, airSpin: 0.9, weight: 1.18, durability: 1.35, desc: "おもいけど ちゃくちで こわれにくい！", unlockHint: "ショップで かえる（NORMAL/HARD）" },
-      { id: "ch_feather",  name: "フェザー・ウィング", price: 420, airSpin: 1.62, weight: 0.68, durability: 0.78, desc: "【特化】超軽量＆超回転！ ただし衝撃に弱い！", unlockHint: "ショップで かえる（NORMAL/HARD）" },
-      { id: "ch_fortress", name: "フォートレス・アーマー", price: 460, airSpin: 0.82, weight: 1.24, durability: 1.68, desc: "【特化】重戦車級の剛性！ 荒い着地も耐え抜く！", unlockHint: "ショップで かえる（NORMAL/HARD）" },
-      { id: "ch_carbon",   name: "カーボン・ライト", price: 580, airSpin: 1.48, weight: 0.74, durability: 1.1, desc: "ちょうけいりょう！ フリップが バンバンきまる！", unlockHint: "けんたいかいで 3い いじょう（NORMAL/HARD）" },
-      { id: "ch_aeroframe",name: "エアロ・モノコック", price: 880, airSpin: 1.32, weight: 0.80, durability: 1.32, desc: "【特化】軽さと剛性を高水準でまとめた万能型！", unlockHint: "けんたいかいで 3い いじょう（NORMAL/HARD）" },
+      { id: "ch_feather",  name: "フェザー・ウィング", price: 420, airSpin: 1.62, weight: 0.68, durability: 0.78, desc: "【とくべつ】ちょうかるい＆よくまわる！ でも しょうげきに よわい！", unlockHint: "ショップで かえる（NORMAL/HARD）" },
+      { id: "ch_fortress", name: "フォートレス・アーマー", price: 460, airSpin: 0.82, weight: 1.24, durability: 1.68, desc: "【とくべつ】せんしゃみたいに じょうぶ！ あらい ちゃくちも へっちゃら！", unlockHint: "ショップで かえる（NORMAL/HARD）" },
+      { id: "ch_carbon",   name: "カーボン・ライト", price: 580, airSpin: 1.48, weight: 0.74, durability: 1.1, desc: "ちょうかるい！ フリップが バンバンきまる！", unlockHint: "けんたいかいで 3い いじょう（NORMAL/HARD）" },
+      { id: "ch_aeroframe",name: "エアロ・モノコック", price: 880, airSpin: 1.32, weight: 0.80, durability: 1.32, desc: "【とくべつ】かるさも じょうぶさも バッチリな 万能(ばんのう)タイプ！", unlockHint: "けんたいかいで 3い いじょう（NORMAL/HARD）" },
       { id: "ch_titan",    name: "チタン・プロ", price: 1150, airSpin: 1.35, weight: 0.86, durability: 1.5, desc: "かるさと じょうぶさを りょうりつ！", unlockHint: "ぜんこくたいかいで 3い いじょう（NORMAL/HARD）" },
       { id: "ch_zerog",    name: "しさく・ゼロGフレーム", price: 3200, airSpin: 1.7, weight: 0.68, durability: 1.65, desc: "そらのうえカップ ボスの しさくシャーシ！", unlockHint: "そらのうえエレベーターはいで 1いに なる" },
-      { id: "ch_cosmo",    name: "コスモ・ナノフレーム", price: 4600, airSpin: 1.85, weight: 0.64, durability: 1.9, desc: "うちゅうレベルの さいきょう シャーシ！", unlockHint: "じっせき「トリプルクラウン」を たっせい（NORMAL/HARD）" }
+      { id: "ch_cosmo",    name: "コスモ・ナノフレーム", price: 4600, airSpin: 1.85, weight: 0.64, durability: 1.9, desc: "うちゅうレベルの さいきょう シャーシ！", unlockHint: "じっせき「トリプルクラウン」を クリア（NORMAL/HARD）" }
     ],
     motor: [
       { id: "m_540",       name: "ノーマル540", type: "バランス型", price: 0, starter: true, torque: 1.0, maxRpm: 1.0, curve: "bal", desc: "きほんの モーター。", unlockHint: "さいしょから" },
       { id: "m_torque",    name: "トルク・マスター", type: "トルク型", price: 200, torque: 1.32, maxRpm: 0.94, curve: "trq", desc: "きゅうな さかでも ぐいぐい のぼる！", unlockHint: "ショップで かえる（NORMAL/HARD）" },
-      { id: "m_rev",       name: "スピード・チューン", type: "こうかいてん型", price: 240, torque: 0.92, maxRpm: 1.28, curve: "rev", desc: "ながい じょそうで さいこうそくが でる！", unlockHint: "ショップで かえる（NORMAL/HARD）" },
-      { id: "m_crawler",   name: "ロック・クローラー", type: "トルク型", price: 360, torque: 1.56, maxRpm: 0.82, curve: "trq", desc: "【特化】極太トルク！ 砂や泥・短助走急坂で無双！", unlockHint: "ショップで かえる（NORMAL/HARD）" },
-      { id: "m_jet",       name: "ジェット・スプリント", type: "こうかいてん型", price: 380, torque: 0.80, maxRpm: 1.52, curve: "rev", desc: "【特化】最高速極振り！ 長い助走で異次元の伸び！", unlockHint: "ショップで かえる（NORMAL/HARD）" },
+      { id: "m_rev",       name: "スピード・チューン", type: "こうかいてん型", price: 240, torque: 0.92, maxRpm: 1.28, curve: "rev", desc: "ながい みちで さいこうスピードが でる！", unlockHint: "ショップで かえる（NORMAL/HARD）" },
+      { id: "m_crawler",   name: "ロック・クローラー", type: "トルク型", price: 360, torque: 1.56, maxRpm: 0.82, curve: "trq", desc: "【とくべつ】すごい パワー！ すな・どろ・きゅうな さかで むてき！", unlockHint: "ショップで かえる（NORMAL/HARD）" },
+      { id: "m_jet",       name: "ジェット・スプリント", type: "こうかいてん型", price: 380, torque: 0.80, maxRpm: 1.52, curve: "rev", desc: "【とくべつ】さいこうスピードにとっか！ ながい みちで おどろきの のび！", unlockHint: "ショップで かえる（NORMAL/HARD）" },
       { id: "m_bl_bal",    name: "ブラシレス・エース", type: "バランス型", price: 650, torque: 1.35, maxRpm: 1.32, curve: "bal", desc: "パワーも スピードも パワーアップ！", unlockHint: "けんたいかいで 3い いじょう（NORMAL/HARD）" },
-      { id: "m_bl_trq",    name: "ブラシレス・パワー", type: "トルク型", price: 900, torque: 1.68, maxRpm: 1.22, curve: "trq", desc: "ものすごい トルクで ロケットとっしん！", unlockHint: "じっせき「100m ジャンパー」を たっせい" },
+      { id: "m_bl_trq",    name: "ブラシレス・パワー", type: "トルク型", price: 900, torque: 1.68, maxRpm: 1.22, curve: "trq", desc: "ものすごい パワーで ロケットとっしん！", unlockHint: "じっせき「100m ジャンパー」を クリア" },
       { id: "m_bl_rev",    name: "ブラシレス・ソニック", type: "こうかいてん型", price: 1350, torque: 1.26, maxRpm: 1.68, curve: "rev", desc: "かぜになる ちょうこうかいてん モーター！", unlockHint: "ぜんこくたいかいで 3い いじょう（NORMAL/HARD）" },
-      { id: "m_hyper_trq", name: "タイタン・ヒルクライム", type: "トルク型", price: 1450, torque: 1.88, maxRpm: 1.15, curve: "trq", desc: "【特化】超トルク特化！ 重い泥坂も一気に駆け上がる！", unlockHint: "ぜんこくたいかいで 3い いじょう（NORMAL/HARD）" },
+      { id: "m_hyper_trq", name: "タイタン・ヒルクライム", type: "トルク型", price: 1450, torque: 1.88, maxRpm: 1.15, curve: "trq", desc: "【とくべつ】ちょうパワーとっか！ おもい どろの さかも いっきに かけあがる！", unlockHint: "ぜんこくたいかいで 3い いじょう（NORMAL/HARD）" },
       { id: "m_dark",      name: "しさく・ダークモーター", type: "しさく型", price: 2900, torque: 1.95, maxRpm: 1.75, curve: "bal", desc: "うら・あんこくボスの ひみつモーター！", unlockHint: "うら・あんこくカップで 1いに なる" },
       { id: "m_plasma",    name: "コスモ・プラズマ", type: "しさく型", price: 4400, torque: 2.25, maxRpm: 2.05, curve: "bal", desc: "うちゅうせんクラスの プラズマモーター！", unlockHint: "ワールドチャンピオンシップで 1いに なる" }
     ],
@@ -627,34 +703,34 @@
       { id: "bat_nicd",       name: "ノーマルニッカド", price: 0, starter: true, punch: 1.0, weight: 1.0, desc: "ふつうの バッテリー。", unlockHint: "さいしょから" },
       { id: "bat_nimh",       name: "パワーニッスイ", price: 160, punch: 1.22, weight: 1.06, desc: "ちょっと おもいけど パワーが つよい！", unlockHint: "ショップで かえる（NORMAL/HARD）" },
       { id: "bat_lipo_l",     name: "かるいリポ", price: 340, punch: 1.18, weight: 0.78, desc: "とっても かるい！ ジャンプが たかくなる！", unlockHint: "ショップで かえる（NORMAL/HARD）" },
-      { id: "bat_sprint",     name: "スプリント・キャパシタ", price: 420, punch: 1.36, weight: 0.72, desc: "【特化】超軽量＆瞬発力！ ジャンプ高さと回転が伸びる！", unlockHint: "ショップで かえる（NORMAL/HARD）" },
-      { id: "bat_heavy_cell", name: "ヘビー・グランデセル", price: 480, punch: 1.54, weight: 1.16, desc: "【特化】重いが超大出力！ 急坂を力押しで登る！", unlockHint: "ショップで かえる（NORMAL/HARD）" },
-      { id: "bat_lipo_p",     name: "ハイパワーリポ", price: 620, punch: 1.44, weight: 0.86, desc: "かそくの パンチが すごい リポ電池！", unlockHint: "けんたいかいで 3い いじょう（NORMAL/HARD）" },
-      { id: "bat_ultralight", name: "ゼロ・フェザーセル", price: 1100, punch: 1.28, weight: 0.65, desc: "【特化】極限の軽さ！ フリップ特化セッティングの要！", unlockHint: "ぜんこくたいかいで 3い いじょう（NORMAL/HARD）" },
-      { id: "bat_hv",         name: "スーパーHVセル", price: 1200, punch: 1.68, weight: 0.92, desc: "スタートから 一気に かそく！", unlockHint: "ぜんこくたいかいで 3い いじょう（NORMAL/HARD）" },
-      { id: "bat_rocket",     name: "しさく・ロケットセル", price: 3100, punch: 1.98, weight: 0.84, desc: "エレベーターはい ボスの バクハツ電池！", unlockHint: "そらのうえエレベーターはいで 1いに なる" },
-      { id: "bat_react",      name: "うちゅうリアクター", price: 4500, punch: 2.25, weight: 0.75, desc: "むげんの パワーを うむ ほしの電池！", unlockHint: "ワールドチャンピオンシップで 1いに なる" }
+      { id: "bat_sprint",     name: "スプリント・キャパシタ", price: 420, punch: 1.36, weight: 0.72, desc: "【とくべつ】ちょうかるい＆スタートダッシュ！ たかさと かいてんが のびる！", unlockHint: "ショップで かえる（NORMAL/HARD）" },
+      { id: "bat_heavy_cell", name: "ヘビー・グランデセル", price: 480, punch: 1.54, weight: 1.16, desc: "【とくべつ】おもいけど すごいパワー！ きゅうな さかを 力おしで のぼる！", unlockHint: "ショップで かえる（NORMAL/HARD）" },
+      { id: "bat_lipo_p",     name: "ハイパワーリポ", price: 620, punch: 1.44, weight: 0.86, desc: "かそくの パンチが すごい リポでんち！", unlockHint: "けんたいかいで 3い いじょう（NORMAL/HARD）" },
+      { id: "bat_ultralight", name: "ゼロ・フェザーセル", price: 1100, punch: 1.28, weight: 0.65, desc: "【とくべつ】いちばん かるい！ くるくる たくさん まわりたいときに！", unlockHint: "ぜんこくたいかいで 3い いじょう（NORMAL/HARD）" },
+      { id: "bat_hv",         name: "スーパーHVセル", price: 1200, punch: 1.68, weight: 0.92, desc: "スタートから いっきに かそく！", unlockHint: "ぜんこくたいかいで 3い いじょう（NORMAL/HARD）" },
+      { id: "bat_rocket",     name: "しさく・ロケットセル", price: 3100, punch: 1.98, weight: 0.84, desc: "エレベーターはい ボスの バクハツでんち！", unlockHint: "そらのうえエレベーターはいで 1いに なる" },
+      { id: "bat_react",      name: "うちゅうリアクター", price: 4500, punch: 2.25, weight: 0.75, desc: "むげんの パワーを うむ ほしのでんち！", unlockHint: "ワールドチャンピオンシップで 1いに なる" }
     ],
     gear: [
       { id: "g_std",     name: "スタンダードギア", label: "バランス", price: 0, starter: true, torqueMult: 1.0, topSpeedMult: 1.0, desc: "どんな コースでも つかえる。", unlockHint: "さいしょから" },
-      { id: "g_low",     name: "ローギア", label: "ローより", price: 140, torqueMult: 1.28, topSpeedMult: 0.84, desc: "みじかい じょそう・きゅうな かくどに つよい！", unlockHint: "ショップで かえる（NORMAL/HARD）" },
-      { id: "g_high",    name: "ハイギア", label: "ハイより", price: 160, torqueMult: 0.82, topSpeedMult: 1.25, desc: "ながい じょそうで さいこうそくが のびる！", unlockHint: "ショップで かえる（NORMAL/HARD）" },
-      { id: "g_ex_low",  name: "エクストリーム・ロー", label: "ローより", price: 320, torqueMult: 1.64, topSpeedMult: 0.72, desc: "【特化】超ローギア！ どんな急斜面も一気に加速！", unlockHint: "ショップで かえる（NORMAL/HARD）" },
-      { id: "g_ex_high", name: "エクストリーム・ハイ", label: "ハイより", price: 340, torqueMult: 0.72, topSpeedMult: 1.56, desc: "【特化】超ハイギア！ 最高速チャレンジ専用！", unlockHint: "ショップで かえる（NORMAL/HARD）" },
+      { id: "g_low",     name: "ローギア", label: "ローより", price: 140, torqueMult: 1.28, topSpeedMult: 0.84, desc: "みじかい みち・きゅうな さかに つよい！", unlockHint: "ショップで かえる（NORMAL/HARD）" },
+      { id: "g_high",    name: "ハイギア", label: "ハイより", price: 160, torqueMult: 0.82, topSpeedMult: 1.25, desc: "ながい みちで さいこうスピードが のびる！", unlockHint: "ショップで かえる（NORMAL/HARD）" },
+      { id: "g_ex_low",  name: "エクストリーム・ロー", label: "ローより", price: 320, torqueMult: 1.64, topSpeedMult: 0.72, desc: "【とくべつ】ちょうローギア！ どんな きゅうな さかも いっきに かそく！", unlockHint: "ショップで かえる（NORMAL/HARD）" },
+      { id: "g_ex_high", name: "エクストリーム・ハイ", label: "ハイより", price: 340, torqueMult: 0.72, topSpeedMult: 1.56, desc: "【とくべつ】ちょうハイギア！ さいこうスピード チャレンジ せんよう！", unlockHint: "ショップで かえる（NORMAL/HARD）" },
       { id: "g_slow",    name: "スーパーロー", label: "ちょうローより", price: 480, torqueMult: 1.54, topSpeedMult: 0.88, desc: "ちょうきゅうな カベも のぼりきる！", unlockHint: "けんたいかいで 3い いじょう（NORMAL/HARD）" },
-      { id: "g_shigh",   name: "スーパーハイ", label: "ちょうハイより", price: 540, torqueMult: 0.86, topSpeedMult: 1.48, desc: "さいこうそく とっか！ スタジアムの ほし！", unlockHint: "ぜんこくたいかいで 3い いじょう（NORMAL/HARD）" },
-      { id: "g_mid_trq", name: "クロス・ロー", label: "ローより", price: 820, torqueMult: 1.42, topSpeedMult: 1.06, desc: "【特化】加速重視のまま最高速も落とさない多段向けギア！", unlockHint: "けんたいかいで 3い いじょう（NORMAL/HARD）" },
-      { id: "g_pro",     name: "ワイド・プロギア", label: "ダブルパワー", price: 1500, torqueMult: 1.38, topSpeedMult: 1.38, desc: "トルクも さいこうそくも りょうほう アップ！", unlockHint: "ワールドチャンピオンシップで 3い いじょう" },
+      { id: "g_shigh",   name: "スーパーハイ", label: "ちょうハイより", price: 540, torqueMult: 0.86, topSpeedMult: 1.48, desc: "さいこうスピード とっか！ スタジアムの ほし！", unlockHint: "ぜんこくたいかいで 3い いじょう（NORMAL/HARD）" },
+      { id: "g_mid_trq", name: "クロス・ロー", label: "ローより", price: 820, torqueMult: 1.42, topSpeedMult: 1.06, desc: "【とくべつ】かそくも さいこうスピードも おとさない れんぞく台むけギア！", unlockHint: "けんたいかいで 3い いじょう（NORMAL/HARD）" },
+      { id: "g_pro",     name: "ワイド・プロギア", label: "ダブルパワー", price: 1500, torqueMult: 1.38, topSpeedMult: 1.38, desc: "トルクも さいこうスピードも りょうほう アップ！", unlockHint: "ワールドチャンピオンシップで 3い いじょう" },
       { id: "g_warp",    name: "しさく・ワープギア", label: "ワープ", price: 3400, torqueMult: 1.68, topSpeedMult: 1.62, desc: "あんこくカップ ボスの ちょうこうのうギア！", unlockHint: "うら・あんこくカップで 1いに なる" }
     ],
     damper: [
       { id: "d_norm",     name: "ノーマルバネ", price: 0, starter: true, absorb: 1.0, tiltLimit: 34, desc: "ふつうの バネ。かたむきに きをつけて！", unlockHint: "さいしょから" },
-      { id: "d_oil",      name: "オイルダンパー", price: 180, absorb: 1.25, tiltLimit: 42, desc: "ちゃくちの ショックを やわらげる！", unlockHint: "ショップで かえる（NORMAL/HARD）" },
-      { id: "d_soft",     name: "ソフト・ロング", price: 340, absorb: 1.68, tiltLimit: 38, desc: "【特化】大ジャンプの縦衝撃をしなやかに吸収！", unlockHint: "ショップで かえる（NORMAL/HARD）" },
-      { id: "d_wide",     name: "ワイド・アングル", price: 380, absorb: 1.12, tiltLimit: 60, desc: "【特化】斜め着地に極振り！ ギリギリのフリップも安心！", unlockHint: "ショップで かえる（NORMAL/HARD）" },
+      { id: "d_oil",      name: "オイルダンパー", price: 180, absorb: 1.25, tiltLimit: 42, desc: "ちゃくちの ドスン！を やわらげる！", unlockHint: "ショップで かえる（NORMAL/HARD）" },
+      { id: "d_soft",     name: "ソフト・ロング", price: 340, absorb: 1.68, tiltLimit: 38, desc: "【とくべつ】たかい ジャンプの ちゃくちを やわらかく うけとめる！", unlockHint: "ショップで かえる（NORMAL/HARD）" },
+      { id: "d_wide",     name: "ワイド・アングル", price: 380, absorb: 1.12, tiltLimit: 60, desc: "【とくべつ】ななめの ちゃくちが だいとくい！ ギリギリのかいてんも あんしん！", unlockHint: "ショップで かえる（NORMAL/HARD）" },
       { id: "d_big",      name: "ビッグボア・プロ", price: 560, absorb: 1.5, tiltLimit: 48, desc: "ちょっと ななめでも しっかり ちゃくち！", unlockHint: "けんたいかいで 3い いじょう（NORMAL/HARD）" },
-      { id: "d_air",      name: "エア・サスペンション", price: 920, absorb: 1.72, tiltLimit: 54, desc: "たかい ジャンプでも びくとも しない！", unlockHint: "じっせき「ダブルフリップ!」を たっせい（NORMAL/HARD）" },
-      { id: "d_pro_land", name: "プロ・スタビライザー", price: 1150, absorb: 1.80, tiltLimit: 62, desc: "【特化】多段テーブルトップ安定着地の上位モデル！", unlockHint: "ぜんこくたいかいで 3い いじょう（NORMAL/HARD）" },
+      { id: "d_air",      name: "エア・サスペンション", price: 920, absorb: 1.72, tiltLimit: 54, desc: "たかい ジャンプでも びくとも しない！", unlockHint: "じっせき「ダブルフリップ!」を クリア（NORMAL/HARD）" },
+      { id: "d_pro_land", name: "プロ・スタビライザー", price: 1150, absorb: 1.80, tiltLimit: 62, desc: "【とくべつ】れんぞく ジャンプの ちゃくちが ピタッと きまる！", unlockHint: "ぜんこくたいかいで 3い いじょう（NORMAL/HARD）" },
       { id: "d_mag",      name: "マグネ・ダンパー", price: 1800, absorb: 1.95, tiltLimit: 58, desc: "じしゃくの ちからで ピタッと ちゃくち！", unlockHint: "ワールドチャンピオンシップで 3い いじょう" },
       { id: "d_zero",     name: "しさく・ゼロバネダンパー", price: 2700, absorb: 2.25, tiltLimit: 65, desc: "あんこくカップ ボスの むてきダンパー！", unlockHint: "うら・あんこくカップで 1いに なる" }
     ],
@@ -663,25 +739,22 @@
       { id: "t_dirt",      name: "ダート・スパイク", price: 150, grip: { dirt: 1.12, sand: 0.68, hard: 0.72, mud: 0.72 }, desc: "ダートで ガッチリ かみつく！", unlockHint: "ショップで かえる（NORMAL/HARD）" },
       { id: "t_sand",      name: "サンド・パドル", price: 220, grip: { dirt: 0.78, sand: 1.16, hard: 0.56, mud: 0.84 }, desc: "すなの うえを グイグイ かきわける！", unlockHint: "ショップで かえる（NORMAL/HARD）" },
       { id: "t_hard",      name: "ハード・スリック", price: 220, grip: { dirt: 0.66, sand: 0.44, hard: 1.16, mud: 0.36 }, desc: "かたい じめんで さいこうに はやい！", unlockHint: "ショップで かえる（NORMAL/HARD）" },
-      { id: "t_sand_pro",  name: "デザート・スクープ", price: 420, grip: { dirt: 0.74, sand: 1.26, hard: 0.48, mud: 0.86 }, desc: "【特化】砂漠専用の深爪パドル！ 砂だけ圧倒的グリップ！", unlockHint: "ショップで かえる（NORMAL/HARD）" },
-      { id: "t_slick_pro", name: "レーシング・スリック", price: 440, grip: { dirt: 0.58, sand: 0.36, hard: 1.26, mud: 0.30 }, desc: "【特化】舗装路特化！ 硬い地面の最高速専用！", unlockHint: "ショップで かえる（NORMAL/HARD）" },
-      { id: "t_all",       name: "オールマイティ", price: 620, grip: { dirt: 0.98, sand: 0.96, hard: 0.98, mud: 0.94 }, desc: "どんな じめんでも そつなく はしれる！", unlockHint: "けんたいかいで 3い いじょう（NORMAL/HARD）" },
-      { id: "t_dirt_pro",  name: "グラベル・ラリー", price: 640, grip: { dirt: 1.24, sand: 0.76, hard: 0.78, mud: 0.78 }, desc: "【特化】ダートコース完全制覇用の競技タイヤ！", unlockHint: "けんたいかいで 3い いじょう（NORMAL/HARD）" },
-      { id: "t_mud_claw",  name: "スワンプ・クロー", price: 780, grip: { dirt: 0.90, sand: 0.98, hard: 0.52, mud: 1.26 }, desc: "【特化】泥のぬかるみに特化した爪タイヤ！", unlockHint: "けんたいかいで 3い いじょう（NORMAL/HARD）" },
+      { id: "t_sand_pro",  name: "デザート・スクープ", price: 420, grip: { dirt: 0.74, sand: 1.26, hard: 0.48, mud: 0.86 }, desc: "【とくべつ】すなばく せんようの ふかい ツメタイヤ！ すなが すっごくはやい！", unlockHint: "ショップで かえる（NORMAL/HARD）" },
+      { id: "t_slick_pro", name: "レーシング・スリック", price: 440, grip: { dirt: 0.58, sand: 0.36, hard: 1.26, mud: 0.30 }, desc: "【とくべつ】かたい じめん せんよう！ さいこうスピードが でるよ！", unlockHint: "ショップで かえる（NORMAL/HARD）" },
+      { id: "t_all",       name: "オールマイティ", price: 620, grip: { dirt: 0.98, sand: 0.96, hard: 0.98, mud: 0.94 }, desc: "どんな じめんでも じょうずに はしれる！", unlockHint: "けんたいかいで 3い いじょう（NORMAL/HARD）" },
+      { id: "t_dirt_pro",  name: "グラベル・ラリー", price: 640, grip: { dirt: 1.24, sand: 0.76, hard: 0.78, mud: 0.78 }, desc: "【とくべつ】ダートコースを かんぜんせいはする レース用タイヤ！", unlockHint: "けんたいかいで 3い いじょう（NORMAL/HARD）" },
+      { id: "t_mud_claw",  name: "スワンプ・クロー", price: 780, grip: { dirt: 0.90, sand: 0.98, hard: 0.52, mud: 1.26 }, desc: "【とくべつ】どろみち せんようの ツメつきタイヤ！", unlockHint: "けんたいかいで 3い いじょう（NORMAL/HARD）" },
       { id: "t_mud",       name: "マッド・モンスター", price: 1100, grip: { dirt: 0.96, sand: 1.04, hard: 0.64, mud: 1.18 }, desc: "ドロドロの ぬかるみ さいきょう タイヤ！", unlockHint: "ワールドチャンピオンシップで 3い いじょう" },
       { id: "t_omni",      name: "うちゅうオムニタイヤ", price: 3200, grip: { dirt: 1.18, sand: 1.18, hard: 1.18, mud: 1.18 }, desc: "すべての じめんで さいこうの グリップ！", unlockHint: "そらのうえエレベーターはいで 1いに なる" }
     ]
   };
 
-  function getPart(cat, id) {
-    const arr = PARTS[cat];
-    return arr.find(p => p.id === id) || arr[0];
-  }
+  function getPart(cat, id) { const arr = PARTS[cat]; return arr.find(p => p.id === id) || arr[0]; }
 
   const TOURNAMENTS = [
     {
       id: "t1_local", tier: 1, name: "ちくたいかい",
-      subtitle: "まずは 賞金を ためて パーツを きょうか！ 初期マシンでの通常跳びは手ごわいぞ",
+      subtitle: "まずは しょうきんを ためて パーツを きょうか！ はじめのマシンのままでは 手ごわいぞ",
       fee: 0, easyVisitBonus: 90, prizes: [350, 200, 120, 0], unlockDesc: "さいしょから あそべる",
       track: { name: "ふつうのダート", runwayLen: 55, rampLen: 18, rampAngleDeg: 24, surface: "dirt", theme: "day" },
       rivals: [
@@ -695,7 +768,7 @@
     },
     {
       id: "t2_pref", tier: 2, name: "けんたいかい",
-      subtitle: "みじかい じょそう＋きゅうな すなの さか！ トルクと砂タイヤがカギ！",
+      subtitle: "みじかい みち＋きゅうな すなの さか！ パワーと すなタイヤが カギ！",
       fee: 150, easyVisitBonus: 130, prizes: [700, 400, 200, 0], unlockDesc: "ちくたいかいで 2い いない",
       track: { name: "すなのキャニオン", runwayLen: 36, rampLen: 17, rampAngleDeg: 38, surface: "sand", theme: "desert" },
       rivals: [
@@ -709,7 +782,7 @@
     },
     {
       id: "t3_nat", tier: 3, name: "ぜんこくたいかい",
-      subtitle: "ちょうながい じょそう！ 最高速セッティングと回転のバランス勝負！",
+      subtitle: "ちょうながい みち！ さいこうスピードと かいてんの バランスしょうぶ！",
       fee: 350, easyVisitBonus: 180, prizes: [1400, 800, 450, 0], unlockDesc: "けんたいかいで 2い いない",
       track: { name: "こうそくスタジアム", runwayLen: 105, rampLen: 25, rampAngleDeg: 19, surface: "hard", theme: "stadium" },
       rivals: [
@@ -723,14 +796,11 @@
     },
     {
       id: "t4_world", tier: 4, name: "ワールドチャンピオンシップ",
-      subtitle: "2れんぞく テーブルトップ！ 1だんめの パーフェクト着地と特化構成がカギ！",
+      subtitle: "2れんぞく ジャンプ台！ 1だんめの パーフェクトちゃくちが カギ！",
       fee: 700, easyVisitBonus: 250, prizes: [2800, 1500, 850, 0], unlockDesc: "ぜんこくたいかいで 1い",
       track: {
         name: "スカイ・ツインメガランプ", runwayLen: 48, rampLen: 30, rampAngleDeg: 40, surface: "dirt", theme: "sky",
-        stages: [
-          { runwayLen: 48, rampLen: 18, rampAngleDeg: 24, deckY: 5 },
-          { runwayLen: 150, rampLen: 30, rampAngleDeg: 40, deckY: 0 }
-        ]
+        stages: [{ runwayLen: 48, rampLen: 18, rampAngleDeg: 24, deckY: 5 }, { runwayLen: 150, rampLen: 30, rampAngleDeg: 40, deckY: 0 }]
       },
       rivals: [
         { name: "レオン・V", title: "スカイエンペラー", color: "#edf2ff", skill: { targetFlips: 3, flipDir: 1, landAcc: 0.96 },
@@ -743,14 +813,11 @@
     },
     {
       id: "t5_dark", tier: 5, name: "うら・あんこくカップ",
-      subtitle: "どろの 2れんぞく ジャンプ！ 泥適性とトルク相性で ボスに いどめ！",
+      subtitle: "どろの 2れんぞく ジャンプ！ どろタイヤと パワーコンボで ボスに いどめ！",
       fee: 1200, easyVisitBonus: 350, prizes: [5000, 2600, 1400, 0], unlockDesc: "ワールドチャンピオンシップで 1い",
       track: {
         name: "あんこくダブルマッド", runwayLen: 46, rampLen: 26, rampAngleDeg: 44, surface: "mud", theme: "dark",
-        stages: [
-          { runwayLen: 46, rampLen: 18, rampAngleDeg: 26, deckY: 5 },
-          { runwayLen: 145, rampLen: 26, rampAngleDeg: 44, deckY: 0 }
-        ]
+        stages: [{ runwayLen: 46, rampLen: 18, rampAngleDeg: 26, deckY: 5 }, { runwayLen: 145, rampLen: 26, rampAngleDeg: 44, deckY: 0 }]
       },
       rivals: [
         { name: "ブラック・クロウ", title: "あんこくの しかく", color: "#a855f7", skill: { targetFlips: 4, flipDir: 1, landAcc: 0.96 },
@@ -763,7 +830,7 @@
     },
     {
       id: "t6_elev", tier: 6, name: "そらのうえエレベーターはい",
-      subtitle: "3れんぞく きょだいジャンプ！ 1・2段目の安定着地と 56°への最高速がカギ！",
+      subtitle: "3れんぞく きょだいジャンプ！ 1・2だんめの ちゃくちと 56°の スーパーとっしんが カギ！",
       fee: 2000, easyVisitBonus: 500, prizes: [8500, 4500, 2300, 0], unlockDesc: "うら・あんこくカップで 1い",
       track: {
         name: "エレベーター・トリプルだい", runwayLen: 34, rampLen: 32, rampAngleDeg: 56, surface: "hard", theme: "stratosphere",
@@ -784,7 +851,7 @@
     },
     {
       id: "t7_cosmic", tier: 7, name: "うちゅうサバイバル杯",
-      subtitle: "毎回かわる 2〜3れんぞく コースと さいきょうランダムライバル！",
+      subtitle: "毎回(まいかい)かわる 2〜3れんぞく コースと さいきょうランダムライバル！",
       fee: 3500, easyVisitBonus: 800, prizes: [15000, 8000, 4000, 0], unlockDesc: "そらのうえエレベーターはいで 1い",
       isCosmicRandom: true,
       track: { name: "コスモ・ワープランプ", runwayLen: 50, rampLen: 34, rampAngleDeg: 50, surface: "dirt", theme: "cosmic" },
@@ -793,19 +860,82 @@
   ];
 
   const ACHIEVEMENTS = [
-    { id: "a_first_jump", name: "はじめての ジャンプ", desc: "はじめて ジャンプを かんりょうする", reward: 100 },
-    { id: "a_perfect",    name: "パーフェクト ちゃくち!", desc: "パーフェクト ちゃくちを きめる", reward: 150, unlockNote: "ボディ「サイバーウイング」かいほう！（NORMAL/HARD）" },
-    { id: "a_flip1",      name: "くるっと 1かいてん", desc: "1かい フリップして ちゃくちする", reward: 200 },
-    { id: "a_flip2",      name: "ダブルフリップ!", desc: "2かいてん フリップして ちゃくちする", reward: 400, unlockNote: "ダンパー「エア・サスペンション」かいほう！（NORMAL/HARD）" },
-    { id: "a_flip3",      name: "トリプル・トリック", desc: "3かいてん いじょう フリップして ちゃくち", reward: 900 },
-    { id: "a_dist100",    name: "100m ジャンパー", desc: "1かいで きょり 100m いじょう とぶ", reward: 350, unlockNote: "モーター「ブラシレス・パワー」かいほう！（NORMAL/HARD）" },
-    { id: "a_dist250",    name: "250m スカイハイ!", desc: "1かいで きょり 250m いじょう とぶ", reward: 850 },
-    { id: "a_height40",   name: "そらの たかみへ", desc: "たかさ 40m いじょうに とどく", reward: 400 },
-    { id: "a_t1_win",     name: "ちくチャンピオン", desc: "ちくたいかいで 1いに なる（NORMAL/HARD）", reward: 250 },
-    { id: "a_triple_win", name: "トリプルクラウン", desc: "3つの たいかいで 1いに なる（NORMAL/HARD）", reward: 1200, unlockNote: "シャーシ「コスモ・ナノフレーム」かいほう！（NORMAL/HARD）" },
-    { id: "a_cosmic_win", name: "うちゅうの てっぺん", desc: "うちゅうサバイバル杯で 1いに なる（NORMAL/HARD）", reward: 3000 },
-    { id: "a_collector",  name: "パーツマニア", desc: "パーツを 10こ いじょう かう", reward: 500 }
+    { id: "a_first_jump", cat: "basic", name: "はじめての ジャンプ", desc: "はじめて ジャンプを かんりょうする", reward: 100 },
+    { id: "a_perfect",    cat: "basic", name: "パーフェクト ちゃくち!", desc: "パーフェクト ちゃくちを きめる", reward: 150, unlockNote: "ボディ「サイバーウイング」かいほう！（NORMAL/HARD）" },
+    { id: "a_flip1",      cat: "basic", name: "くるっと 1かいてん", desc: "1かい フリップして ちゃくちする", reward: 200 },
+    { id: "a_t1_win",     cat: "basic", name: "ちくチャンピオン", desc: "ちくたいかいで 1いに なる（NORMAL/HARD）", reward: 250 },
+    { id: "a_collector",  cat: "basic", name: "パーツマニア", desc: "ショップで パーツを 10こ いじょう かう", reward: 500,
+      progressFn: () => ({ cur: Math.min(10, countPurchasedParts()), max: 10, unit: "こ" }) },
+
+    { id: "a_flip2",      cat: "tech", name: "ダブルフリップ!", desc: "2かいてん フリップして ちゃくちする", reward: 400, unlockNote: "ダンパー「エア・サスペンション」かいほう！（NORMAL/HARD）" },
+    { id: "a_flip3",      cat: "tech", name: "トリプル・トリック", desc: "3かいてん いじょう フリップして ちゃくち", reward: 900 },
+    { id: "a_flip5",      cat: "tech", name: "5かいてん マスター!", desc: "5かいてん いじょう フリップして ちゃくちする", reward: 1800 },
+    { id: "a_pinpoint_stop", cat: "tech", name: "ピタッと 0°ストップ!", desc: "ころばずに とまった かくどが 1.0° いない！", reward: 600 },
+    { id: "a_multi_perfect", cat: "tech", name: "れんぞく パーフェクト!", desc: "2れんぞく いじょうの たいかいで、すべての ジャンプ台を パーフェクトちゃくちする", reward: 1200 },
+    { id: "a_perfect_streak3", cat: "tech", name: "3回つづけて パーフェクト!", desc: "ほんばんで 3回れんぞく パーフェクトちゃくちを きめる", reward: 1000,
+      progressFn: () => ({ cur: Math.min(3, (state.stats && state.stats.bestPerfectStreak) || 0), max: 3, unit: "れんぞく" }) },
+
+    { id: "a_dist100",    cat: "record", name: "100m ジャンパー", desc: "1かいで きょり 100m いじょう とぶ", reward: 350, unlockNote: "モーター「ブラシレス・パワー」かいほう！（NORMAL/HARD）",
+      progressFn: () => ({ cur: Math.min(100, Math.floor((state.stats && state.stats.bestDist) || 0)), max: 100, unit: "m" }) },
+    { id: "a_dist250",    cat: "record", name: "250m スカイハイ!", desc: "1かいで きょり 250m いじょう とぶ", reward: 850,
+      progressFn: () => ({ cur: Math.min(250, Math.floor((state.stats && state.stats.bestDist) || 0)), max: 250, unit: "m" }) },
+    { id: "a_dist450",    cat: "record", name: "450m ロケットとび!", desc: "1かいで きょり 450m いじょう とぶ", reward: 1800,
+      progressFn: () => ({ cur: Math.min(450, Math.floor((state.stats && state.stats.bestDist) || 0)), max: 450, unit: "m" }) },
+    { id: "a_height40",   cat: "record", name: "そらの たかみへ", desc: "たかさ 40m いじょうに とどく", reward: 400,
+      progressFn: () => ({ cur: Math.min(40, Math.floor((state.stats && state.stats.bestHeight) || 0)), max: 40, unit: "m" }) },
+    { id: "a_height80",   cat: "record", name: "くもの うえまで!", desc: "たかさ 80m いじょうに とどく", reward: 1200,
+      progressFn: () => ({ cur: Math.min(80, Math.floor((state.stats && state.stats.bestHeight) || 0)), max: 80, unit: "m" }) },
+    { id: "a_speed200",   cat: "record", name: "おんそく バギー!", desc: "スピード 200km/h いじょうを だす", reward: 900,
+      progressFn: () => ({ cur: Math.min(200, Math.floor((state.stats && state.stats.bestSpeedKmh) || 0)), max: 200, unit: "km/h" }) },
+    { id: "a_score5000",  cat: "record", name: "ハイスコア 5,000!", desc: "1かいの ほんばんで スコア 5,000pt いじょうを だす", reward: 1000,
+      progressFn: () => ({ cur: Math.min(5000, Math.floor((state.stats && state.stats.bestScore) || 0)), max: 5000, unit: "pt" }) },
+    { id: "a_score10000", cat: "record", name: "ちょうじん 10,000pt!", desc: "1かいの ほんばんで スコア 10,000pt いじょうを だす", reward: 2500,
+      progressFn: () => ({ cur: Math.min(10000, Math.floor((state.stats && state.stats.bestScore) || 0)), max: 10000, unit: "pt" }) },
+
+    { id: "a_triple_win", cat: "master", name: "トリプルクラウン", desc: "3つの たいかいで 1いに なる（NORMAL/HARD）", reward: 1200, unlockNote: "シャーシ「コスモ・ナノフレーム」かいほう！（NORMAL/HARD）",
+      progressFn: () => ({ cur: Math.min(3, countNormalOrHardWins()), max: 3, unit: "たいかい" }) },
+    { id: "a_cosmic_win", cat: "master", name: "うちゅうの てっぺん", desc: "うちゅうサバイバル杯で 1いに なる（NORMAL/HARD）", reward: 3000 },
+    { id: "a_all_tourn_win", cat: "master", name: "ぜんたいかい せいは!", desc: "7つの たいかい すべてで 1いに なる（NORMAL/HARD）", reward: 4000, unlockNote: "とくべつカラー「ぎんがルビー」かいほう！",
+      progressFn: () => ({ cur: Math.min(7, countNormalOrHardWins()), max: 7, unit: "たいかい" }) },
+    { id: "a_hard_all_win", cat: "master", name: "HARD かんぜんせいは!!", desc: "むずかしさ HARD で 7つの たいかい すべてで 1いに なる", reward: 7777,
+      progressFn: () => ({ cur: Math.min(7, countRankOneInMap(state.progressByDifficulty && state.progressByDifficulty.HARD && state.progressByDifficulty.HARD.bestRank)), max: 7, unit: "たいかい" }) },
+    { id: "a_wins15",     cat: "master", name: "かちまくり レーサー", desc: "ほんばんで ごうけい 15かい 1いに なる", reward: 1500,
+      progressFn: () => ({ cur: Math.min(15, (state.records && state.records.totalWins) || 0), max: 15, unit: "しょう" }) },
+    { id: "a_jumps50",    cat: "master", name: "ベテラン ジャンパー", desc: "テストも あわせて ごうけい 50かい ジャンプする", reward: 800,
+      progressFn: () => ({ cur: Math.min(50, (state.stats && state.stats.totalJumps) || 0), max: 50, unit: "かい" }) },
+    { id: "a_collector_all", cat: "master", name: "パーツ フルコンプリート!", desc: "ショップの パーツを ぜんぶ あつめる", reward: 5000,
+      progressFn: () => ({ cur: countPurchasedParts(), max: countTotalShopParts(), unit: "こ" }) },
+    { id: "a_starter_flip_perf", cat: "master", name: "しんぴんマシン チャレンジャー", desc: "さいしょの パーツのまま、1かいてん＋パーフェクトちゃくちを きめる！", reward: 1500 },
+
+    { id: "a_imp_spin15", cat: "impossible", impossible: true, name: "👑 神わざ！15かいてん トルネード",
+      desc: "【にんげんには ムリ！？】1かいの ランで 15かいてん いじょう きめて ちゃくちする！", reward: 10000 },
+    { id: "a_imp_zero", cat: "impossible", impossible: true, name: "👑 0.0° ミラクル・ストップ",
+      desc: "【にんげんには ムリ！？】ほんばんで 5かいてん いじょう きめて、ちゃくちのズレ 0.2°いない＆とまったかくど 0.05°いない！", reward: 10000 },
+    { id: "a_imp_score25k", cat: "impossible", impossible: true, name: "👑 うちゅうの でんせつ 25,000pt",
+      desc: "【にんげんには ムリ！？】1かいの ほんばんで スコア 25,000pt いじょうを たたきだす！", reward: 15000 }
   ];
+
+  const RACER_RANKS = [
+    { min: 0,  title: "みならい バギー", icon: "🌱", color: "#9ab0db" },
+    { min: 3,  title: "まちの ルーキー", icon: "🚗", color: "#2ee59d" },
+    { min: 7,  title: "スピード チャレンジャー", icon: "⚡", color: "#00e5ff" },
+    { min: 12, title: "ぜんこく エース", icon: "🏁", color: "#ffbe0b" },
+    { min: 17, title: "ワールド チャンピオン", icon: "🏆", color: "#ff7b29" },
+    { min: 22, title: "うちゅう マスター", icon: "🚀", color: "#b56bff" },
+    { min: 27, title: "👑 ぎんがの レジェンド", icon: "👑", color: "#ff3b7f" }
+  ];
+
+  function getRacerRankInfo() {
+    const normalAchCount = ACHIEVEMENTS.filter(a => !a.impossible && hasAchievement(a.id)).length;
+    const normalTotal = ACHIEVEMENTS.filter(a => !a.impossible).length;
+    const impAchCount = ACHIEVEMENTS.filter(a => a.impossible && hasAchievement(a.id)).length;
+    const impTotal = ACHIEVEMENTS.filter(a => a.impossible).length;
+    let current = RACER_RANKS[0], next = null;
+    for (let i = 0; i < RACER_RANKS.length; i++) {
+      if (normalAchCount >= RACER_RANKS[i].min) { current = RACER_RANKS[i]; next = RACER_RANKS[i + 1] || null; }
+    }
+    return { current, next, normalAchCount, normalTotal, impAchCount, impTotal };
+  }
 
   const SFX = (() => {
     let ctx = null, muted = false, sfxVolume = 0.7, engineOsc = null, engineGain = null, engineFilter = null;
@@ -947,7 +1077,8 @@
   function applySceneBgm(scene) { activeBgmScene = scene || "tournament"; BGM.setStyle(sceneBgmStyle(activeBgmScene)); syncBgmSceneControls(); }
 
   const SAVE_KEY = "rc_buggy_space_gp_v1";
-  const AUTO_BACKUP_NAME = "_自動バックアップ";
+  const AUTO_BACKUP_NAME = "_じどうほぞん";
+  function isAutoBackupPreset(p) { return !!(p && (p.isAuto || p.name === AUTO_BACKUP_NAME || p.name === "_自動バックアップ")); }
 
   function createDefaultProgressByDifficulty() {
     return {
@@ -962,14 +1093,14 @@
     const progressByDifficulty = createDefaultProgressByDifficulty();
     return {
       saveVersion: 2, difficulty: "NORMAL", progressByDifficulty, history: [],
-      records: { bestDist: 0, bestHeight: 0, bestFlips: 0, totalWins: 0 },
+      records: { bestDist: 0, bestHeight: 0, bestFlips: 0, totalWins: 0, coursePerfects: {} },
       settings: { quality: "standard", uiScale: 100 },
       initialized: false, money: 100, muted: false, bgmStyle: "race", bgmVolume: 28, sfxVolume: 70,
       bgmScenes: { ...DEFAULT_BGM_SCENES }, customPresets: [], color: COLORS[0].hex,
       equipped: { body: "b_classic", chassis: "ch_normal", motor: "m_540", battery: "bat_nicd", gear: "g_std", damper: "d_norm", tire: "t_norm" },
       owned, bestRank: progressByDifficulty.NORMAL.bestRank, visitedTournaments: progressByDifficulty.NORMAL.visitedTournaments,
       demoToggle: {}, achievements: [], selectedTournamentId: "t1_local", cosmicSeed: 1,
-      stats: { totalJumps: 0, bestDist: 0, bestHeight: 0, bestFlips: 0 }
+      stats: { totalJumps: 0, bestDist: 0, bestHeight: 0, bestFlips: 0, bestSpeedKmh: 0, bestScore: 0, perfectStreak: 0, bestPerfectStreak: 0, totalPerfects: 0 }
     };
   }
   function syncProgressRefs(targetState) {
@@ -1017,47 +1148,34 @@
     if (!rankMap || typeof rankMap !== "object") return 0;
     return Object.values(rankMap).filter(r => r === 1).length;
   }
+  function countNormalOrHardWins() {
+    const p = state.progressByDifficulty || {};
+    let count = 0;
+    for (const t of TOURNAMENTS) {
+      const n1 = p.NORMAL && p.NORMAL.bestRank && p.NORMAL.bestRank[t.id] === 1;
+      const h1 = p.HARD && p.HARD.bestRank && p.HARD.bestRank[t.id] === 1;
+      if (n1 || h1) count++;
+    }
+    return count;
+  }
 
-  // 履歴の整理（お気に入り最大20件＋通常最大30件、通常リプレイ保持は最新10件）
   function pruneHistoryList(historyArr) {
     if (!Array.isArray(historyArr)) return [];
     let favCount = 0;
-    const favs = [];
-    const normals = [];
-
+    const favs = [], normals = [];
     for (const h of historyArr) {
       if (!h) continue;
       if (h.favorite) {
-        if (favCount < MAX_FAVORITES) {
-          favs.push(h);
-          favCount++;
-        } else {
-          // お気に入り上限超過分は通常へ降格
-          h.favorite = false;
-          normals.push(h);
-        }
-      } else {
-        normals.push(h);
-      }
+        if (favCount < MAX_FAVORITES) { favs.push(h); favCount++; }
+        else { h.favorite = false; normals.push(h); }
+      } else normals.push(h);
     }
-
-    // 通常履歴の上限は30件
-    if (normals.length > MAX_NORMAL_HISTORY) {
-      normals.length = MAX_NORMAL_HISTORY;
-    }
-
-    // 通常履歴のリプレイ保持は最新10件のみ
+    if (normals.length > MAX_NORMAL_HISTORY) normals.length = MAX_NORMAL_HISTORY;
     for (let i = 0; i < normals.length; i++) {
-      if (i >= REPLAY_KEEP_NORMAL_LIMIT && normals[i].replayData) {
-        delete normals[i].replayData;
-      }
+      if (i >= REPLAY_KEEP_NORMAL_LIMIT && normals[i].replayData) delete normals[i].replayData;
     }
-
-    // 時系列（新しい順）に並べ直して結合
-    const combined = [...favs, ...normals].sort((a, b) => (b.at || 0) - (a.at || 0));
-    return combined;
+    return [...favs, ...normals].sort((a, b) => (b.at || 0) - (a.at || 0));
   }
-
   function pushHistoryEntry(entry) {
     if (!Array.isArray(state.history)) state.history = [];
     state.history.unshift(entry);
@@ -1075,11 +1193,17 @@
 
       const owned = sanitizeOwned(parsed.owned, def.owned);
       const equipped = sanitizeEquipped(parsed.equipped, owned, def.equipped);
+      const ps = parsed.stats || {};
       const stats = {
-        totalJumps: Number.isFinite(parsed.stats && parsed.stats.totalJumps) ? Math.max(0, parsed.stats.totalJumps) : 0,
-        bestDist: Number.isFinite(parsed.stats && parsed.stats.bestDist) ? Math.max(0, parsed.stats.bestDist) : 0,
-        bestHeight: Number.isFinite(parsed.stats && parsed.stats.bestHeight) ? Math.max(0, parsed.stats.bestHeight) : 0,
-        bestFlips: Number.isFinite(parsed.stats && parsed.stats.bestFlips) ? Math.max(0, parsed.stats.bestFlips) : 0
+        totalJumps: Number.isFinite(ps.totalJumps) ? Math.max(0, ps.totalJumps) : 0,
+        bestDist: Number.isFinite(ps.bestDist) ? Math.max(0, ps.bestDist) : 0,
+        bestHeight: Number.isFinite(ps.bestHeight) ? Math.max(0, ps.bestHeight) : 0,
+        bestFlips: Number.isFinite(ps.bestFlips) ? Math.max(0, ps.bestFlips) : 0,
+        bestSpeedKmh: Number.isFinite(ps.bestSpeedKmh) ? Math.max(0, ps.bestSpeedKmh) : 0,
+        bestScore: Number.isFinite(ps.bestScore) ? Math.max(0, ps.bestScore) : 0,
+        perfectStreak: Number.isFinite(ps.perfectStreak) ? Math.max(0, ps.perfectStreak) : 0,
+        bestPerfectStreak: Number.isFinite(ps.bestPerfectStreak) ? Math.max(0, ps.bestPerfectStreak) : 0,
+        totalPerfects: Number.isFinite(ps.totalPerfects) ? Math.max(0, ps.totalPerfects) : 0
       };
 
       const progressByDifficulty = createDefaultProgressByDifficulty();
@@ -1119,7 +1243,8 @@
         bestDist: Math.max(stats.bestDist, Number.isFinite(rawRecords.bestDist) ? rawRecords.bestDist : 0),
         bestHeight: Math.max(stats.bestHeight, Number.isFinite(rawRecords.bestHeight) ? rawRecords.bestHeight : 0),
         bestFlips: Math.max(stats.bestFlips, Number.isFinite(rawRecords.bestFlips) ? rawRecords.bestFlips : 0),
-        totalWins: Math.max(inferredWins, Number.isFinite(rawRecords.totalWins) ? Math.max(0, Math.floor(rawRecords.totalWins)) : 0)
+        totalWins: Math.max(inferredWins, Number.isFinite(rawRecords.totalWins) ? Math.max(0, Math.floor(rawRecords.totalWins)) : 0),
+        coursePerfects: (rawRecords.coursePerfects && typeof rawRecords.coursePerfects === "object") ? { ...rawRecords.coursePerfects } : {}
       };
 
       const rawHistory = Array.isArray(parsed.history) ? parsed.history : [];
@@ -1145,7 +1270,6 @@
       localStorage.setItem(SAVE_KEY, JSON.stringify(state));
     } catch (e) {
       if (Array.isArray(state.history)) {
-        // 容量不足時のフォールバック：通常履歴のリプレイを古い順に消す
         const normals = state.history.filter(h => h && !h.favorite && h.replayData).reverse();
         for (const h of normals) {
           delete h.replayData;
@@ -1156,7 +1280,7 @@
   }
   function saveAutoBackupPreset() {
     state.customPresets = Array.isArray(state.customPresets) ? state.customPresets : [];
-    const idx = state.customPresets.findIndex(p => p && p.name === AUTO_BACKUP_NAME);
+    const idx = state.customPresets.findIndex(isAutoBackupPreset);
     const entry = { name: AUTO_BACKUP_NAME, equipped: { ...state.equipped }, color: state.color, isAuto: true };
     if (idx >= 0) state.customPresets[idx] = entry;
     else state.customPresets.unshift(entry);
@@ -1165,12 +1289,8 @@
   function hasAchievement(id) { return state.achievements.includes(id); }
   function countWins1st() { return Object.values(state.bestRank).filter(r => r === 1).length; }
 
-  function getTournamentFee(t, diff = state.difficulty) {
-    return diff === "EASY" ? 0 : (t.fee || 0);
-  }
-  function getEasyVisitBonusAmount(t) {
-    return Number.isFinite(t.easyVisitBonus) ? t.easyVisitBonus : 80;
-  }
+  function getTournamentFee(t, diff = state.difficulty) { return diff === "EASY" ? 0 : (t.fee || 0); }
+  function getEasyVisitBonusAmount(t) { return Number.isFinite(t.easyVisitBonus) ? t.easyVisitBonus : 80; }
 
   function isTournamentUnlocked(t, diff = state.difficulty) {
     const diffCfg = getDiffConfig(diff);
@@ -1183,7 +1303,6 @@
     return Number.isFinite(r) && r <= reqRank;
   }
 
-  // EASYモード制限：EASY中はスターターパーツ以外すべて解放不可（false）
   function isPartUnlockedForShop(cat, part) {
     if (part.starter) return true;
     if (state.difficulty === "EASY") return false;
@@ -1193,7 +1312,6 @@
     const r4_top3 = (state.bestRank["t4_world"] || 99) <= 3, r4_1st = (state.bestRank["t4_world"] || 99) === 1;
     const r5_1st = (state.bestRank["t5_dark"] || 99) === 1, r6_1st = (state.bestRank["t6_elev"] || 99) === 1;
 
-    // 初期購入可能パーツ（基本＆特化パーツ）
     if ([
       "ch_light","ch_steel","ch_feather","ch_fortress",
       "m_torque","m_rev","m_crawler","m_jet",
@@ -1203,17 +1321,11 @@
       "t_dirt","t_sand","t_hard","t_sand_pro","t_slick_pro"
     ].includes(id)) return true;
 
-    // けんたいかい 3位以内で解放
     if (["ch_carbon","ch_aeroframe","m_bl_bal","bat_lipo_p","g_slow","g_mid_trq","d_big","t_all","t_dirt_pro","t_mud_claw"].includes(id)) return r2;
-    // ぜんこくたいかい 3位以内で解放
     if (["ch_titan","m_bl_rev","m_hyper_trq","bat_hv","bat_ultralight","g_shigh","d_pro_land","b_magma"].includes(id)) return r3;
-    // WCS 3位以内で解放
     if (["b_galaxy","g_pro","d_mag","t_mud"].includes(id)) return r4_top3;
-    // WCS 1位で解放
     if (["m_plasma","bat_react"].includes(id)) return r4_1st;
-    // あんこく 1位で解放
     if (["b_phantom","m_dark","g_warp","d_zero"].includes(id)) return r5_1st;
-    // エレベーター 1位で解放
     if (["b_stardust","ch_zerog","bat_rocket","t_omni"].includes(id)) return r6_1st;
 
     if (id === "b_cyber") return hasAchievement("a_perfect");
@@ -1225,7 +1337,7 @@
 
   function showToast(msg) {
     const box = document.getElementById("toastContainer"), el = document.createElement("div");
-    el.className = "toast"; el.textContent = msg; box.appendChild(el); setTimeout(() => el.remove(), 3400);
+    el.className = "toast"; el.textContent = msg; box.appendChild(el); setTimeout(() => el.remove(), 3600);
   }
   function reportUiError(contextMsg, err) {
     console.error(contextMsg, err);
@@ -1235,11 +1347,16 @@
     if (hasAchievement(id)) return;
     const ach = ACHIEVEMENTS.find(a => a.id === id); if (!ach) return;
     state.achievements.push(id); state.money += ach.reward; SFX.win();
-    showToast(`🎖️ じっせき「${ach.name}」たっせい！ +${ach.reward}G`); saveState();
+    showToast(`🎖️ じっせき「${ach.name}」クリア！ +${ach.reward}G`); saveState();
   }
   function countPurchasedParts() {
     let total = 0;
     for (const cat of Object.keys(state.owned)) for (const id of state.owned[cat]) if (!getPart(cat, id).starter) total++;
+    return total;
+  }
+  function countTotalShopParts() {
+    let total = 0;
+    for (const cat of Object.keys(PARTS)) for (const p of PARTS[cat]) if (!p.starter) total++;
     return total;
   }
 
@@ -1260,28 +1377,28 @@
     let powerMult = 1, speedMult = 1, spinMult = 1, massMult = 1, absorbMult = 1, tiltMult = 1, durabilityMult = 1;
 
     if (mo.curve === "trq" && ge.torqueMult >= 1.15) {
-      powerMult *= 1.08; effects.push({ type: "pos", name: "🔥 トルク駆動シナジー", desc: "トルク型×ローギア", detail: "加速 +8%" });
+      powerMult *= 1.08; effects.push({ type: "pos", name: "🔥 パワーかけあわせ コンボ!", desc: "トルク型×ローギア", detail: "ダッシュ +8%" });
     } else if (mo.curve === "rev" && ge.torqueMult >= 1.15) {
-      speedMult *= 0.93; effects.push({ type: "neg", name: "⚠️ 高回転×ローギア相殺", desc: "高回転型×ローギア", detail: "最高速 -7%" });
+      speedMult *= 0.93; effects.push({ type: "neg", name: "⚠️ スピードとパワーが けんか中", desc: "高回転型×ローギア", detail: "さいこうスピード -7%" });
     } else if (mo.curve === "rev" && ge.topSpeedMult >= 1.15) {
-      speedMult *= 1.07; effects.push({ type: "pos", name: "⚡ スプリントシナジー", desc: "高回転型×ハイギア", detail: "最高速 +7%" });
+      speedMult *= 1.07; effects.push({ type: "pos", name: "⚡ スピードかけあわせ コンボ!", desc: "高回転型×ハイギア", detail: "さいこうスピード +7%" });
     } else if (mo.curve === "trq" && ge.topSpeedMult >= 1.15) {
-      powerMult *= 0.94; effects.push({ type: "neg", name: "⚠️ トルク×ハイギア相殺", desc: "トルク型×ハイギア", detail: "加速 -6%" });
+      powerMult *= 0.94; effects.push({ type: "neg", name: "⚠️ パワーとスピードが けんか中", desc: "トルク型×ハイギア", detail: "ダッシュ -6%" });
     }
 
     if (ch.weight <= 0.85 && ba.weight <= 0.86) {
-      spinMult *= 1.08; massMult *= 0.95; effects.push({ type: "pos", name: "🪶 ウルトラライト相乗", desc: "軽量シャーシ×軽量電池", detail: "回転 +8% / 軽量 -5%" });
+      spinMult *= 1.08; massMult *= 0.95; effects.push({ type: "pos", name: "🪶 かるかる コンボ!", desc: "かるいシャーシ×かるいでんち", detail: "かいてん +8% / かるさ -5%" });
     } else if (ch.weight <= 0.76 && ba.weight >= 1.05) {
-      spinMult *= 0.94; effects.push({ type: "neg", name: "⚖️ 前後バランス崩れ", desc: "超軽量シャーシ×重量電池", detail: "回転 -6%" });
+      spinMult *= 0.94; effects.push({ type: "neg", name: "⚖️ おもさの バランスが バラバラ", desc: "ちょうかるいシャーシ×おもいでんち", detail: "かいてん -6%" });
     }
 
     if (ch.weight >= 1.12 && da.absorb >= 1.45) {
-      absorbMult *= 1.08; durabilityMult *= 1.06; effects.push({ type: "pos", name: "🛡️ ヘビーアーマー着地", desc: "重量シャーシ×高吸収ダンパー", detail: "吸収 +8% / 耐久 +6%" });
+      absorbMult *= 1.08; durabilityMult *= 1.06; effects.push({ type: "pos", name: "🛡️ じょうぶな ちゃくちコンボ!", desc: "おもいシャーシ×つよいダンパー", detail: "きゅうしゅう +8% / じょうぶ +6%" });
     }
 
     const maxTireGrip = Math.max(ti.grip.dirt || 0, ti.grip.sand || 0, ti.grip.hard || 0, ti.grip.mud || 0);
     if (maxTireGrip >= 1.15 && da.tiltLimit >= 48) {
-      tiltMult *= 1.05; effects.push({ type: "pos", name: "🎯 アタック姿勢制御", desc: "特化タイヤ×ワイドダンパー", detail: "着地ゆとり +5%" });
+      tiltMult *= 1.05; effects.push({ type: "pos", name: "🎯 バッチリ ちゃくちコンボ!", desc: "せんようタイヤ×あんしんダンパー", detail: "ちゃくちゆとり +5%" });
     }
 
     return { effects, powerMult, speedMult, spinMult, massMult, absorbMult, tiltMult, durabilityMult };
@@ -1375,7 +1492,7 @@
     };
   }
 
-  const RADAR_LABELS = ["最高速度", "加速性能", "ジャンプ性能", "着地安定性", "操作性", "耐久性"];
+  const RADAR_LABELS = ["はやさ", "ダッシュ力", "ジャンプ力", "ちゃくち安心", "まわしやすさ", "じょうぶさ"];
 
   function computeRadarMetrics(loadout, surface = "dirt", diffTuning = null) {
     const s = computeBuggyStats(loadout, diffTuning);
@@ -1391,7 +1508,7 @@
     ];
   }
 
-  function buildRadarChartSVG(primaryVals, compareVals = null, primaryName = "現在", compareName = "比較") {
+  function buildRadarChartSVG(primaryVals, compareVals = null, primaryName = "いま", compareName = "くらべる") {
     const cx = 135, cy = 108, R = 68, n = 6;
     const ptAt = (idx, pct) => {
       const ang = -Math.PI / 2 + (idx * Math.PI * 2) / n;
@@ -1427,7 +1544,7 @@
       labelSvg += `<text x="${lx.toFixed(1)}" y="${(ly + 10).toFixed(1)}" text-anchor="${anchor}" fill="#00e5ff" font-size="9.5" font-weight="800">${valText}</text>`;
     });
     const legendHtml = compareVals ? `<div class="radar-legend"><span><i class="legend-dot" style="background:#00e5ff;"></i>${primaryName}</span><span><i class="legend-dot" style="background:#ffbe0b;"></i>${compareName}</span></div>` : "";
-    return `<svg class="radar-svg" viewBox="0 0 270 218" role="img" aria-label="マシン性能レーダーチャート">${gridSvg}${compareSvg}${primarySvg}${labelSvg}</svg>${legendHtml}`;
+    return `<svg class="radar-svg" viewBox="0 0 270 218" role="img" aria-label="マシンの つよさグラフ">${gridSvg}${compareSvg}${primarySvg}${labelSvg}</svg>${legendHtml}`;
   }
 
   function evaluateCourseCompatibility(loadout, track) {
@@ -1438,28 +1555,28 @@
     const runway = isMulti ? track.stages[0].runwayLen : track.runwayLen;
 
     let score = 0; const notes = [];
-    if (grip >= 1.1) { score += 44; notes.push(`🛞 ${surf.name}適性 ◎ (${gripPct}%)`); }
-    else if (grip >= 0.94) { score += 35; notes.push(`🛞 ${surf.name}適性 ○ (${gripPct}%)`); }
-    else if (grip >= 0.78) { score += 23; notes.push(`🛞 ${surf.name}適性 △ (${gripPct}%)`); }
-    else { score += 10; notes.push(`⚠️ ${surf.name}で すべりやすい (${gripPct}%)！タイヤ交換推奨`); }
+    if (grip >= 1.1) { score += 44; notes.push(`🛞 ${surf.name}の タイヤあいしょう ◎ (${gripPct}%)`); }
+    else if (grip >= 0.94) { score += 35; notes.push(`🛞 ${surf.name}の タイヤあいしょう ○ (${gripPct}%)`); }
+    else if (grip >= 0.78) { score += 23; notes.push(`🛞 ${surf.name}の タイヤあいしょう △ (${gripPct}%)`); }
+    else { score += 10; notes.push(`⚠️ ${surf.name}で すべりやすい (${gripPct}%)！ タイヤをかえるのが おすすめ`); }
 
     if (isMulti) {
       const stab = stats.absorb * 15 + stats.tiltDeg * 0.5;
       score += Math.min(36, Math.round(stab * 0.62));
-      if (stats.tiltDeg >= 48) notes.push("🌀 連続ジャンプ向き：着地安定性 ◎");
-      else notes.push("💡 連続ジャンプ！ 1段目安定のためダンパー強化推奨");
+      if (stats.tiltDeg >= 48) notes.push("🌀 れんぞくジャンプむき：ちゃくちあんしん ◎");
+      else notes.push("💡 れんぞくジャンプ！ つよい ダンパーをつけると あんしん");
     } else if (runway <= 42 || finalAngle >= 34) {
       const accelRatio = stats.drivePower / stats.mass;
       score += Math.min(36, Math.round(accelRatio * 1.4));
-      if (stats.ge.torqueMult >= 1.15 || stats.mo.torque >= 1.25) notes.push("⚙️ 短助走・急坂向き：トルク構成 ◎");
-      else notes.push("💡 短い助走・急坂は ローギア/トルク型モーター推奨");
+      if (stats.ge.torqueMult >= 1.15 || stats.mo.torque >= 1.25) notes.push("⚙️ みじかいみち・きゅうな さかに ぴったり！ ◎");
+      else notes.push("💡 みじかいみち・きゅうな さかは ローギア や トルク型モーターが おすすめ");
     } else if (runway >= 80) {
       score += Math.min(36, Math.round(stats.topSpeed * 0.76));
-      if (stats.ge.topSpeedMult >= 1.15 || stats.mo.maxRpm >= 1.2) notes.push("⚡ 長距離助走向き：最高速構成 ◎");
-      else notes.push("💡 長距離は ハイギア/高回転モーターで最高速UP");
+      if (stats.ge.topSpeedMult >= 1.15 || stats.mo.maxRpm >= 1.2) notes.push("⚡ ながい みちむき：さいこうスピード構成 ◎");
+      else notes.push("💡 ながい みちは ハイギア や こうかいてんモーターで スピードアップ");
     } else {
       score += Math.min(36, Math.round(stats.topSpeed * 0.45 + (stats.drivePower / stats.mass) * 0.8));
-      notes.push("🏁 バランス型の標準コース：着地角度をまっすぐに！");
+      notes.push("🏁 バランスのよい コース：ちゃくちで マシンを まっすぐに！");
     }
     score += Math.min(20, Math.round(stats.airSpin * 0.8 + stats.tiltDeg * 0.14));
     const finalScore = Math.min(100, score);
@@ -1474,26 +1591,26 @@
     const goodSurfs = gripEntries.filter(g => g.val >= 0.95).map(g => g.name);
     const weakSurfs = gripEntries.filter(g => g.val < 0.72).map(g => g.name);
     const feat = [];
-    if (s.ch.weight <= 0.80) feat.push("超軽量シャーシで高跳び・回転が得意");
-    else if (s.ch.weight >= 1.10) feat.push("高耐久の重量シャーシで着地がタフ");
-    if (s.mo.curve === "trq") feat.push("トルク型モーターで急坂ダッシュ重視");
-    else if (s.mo.curve === "rev") feat.push("高回転モーターで最高速を伸ばす");
-    else if (s.mo.torque >= 1.8) feat.push("試作クラスの超パワーモーター搭載");
-    if (s.ge.torqueMult >= 1.25 && s.ge.topSpeedMult >= 1.25) feat.push("ワイド/ワープギアで加速と最高速を両立");
-    else if (s.ge.torqueMult >= 1.2) feat.push("ローギア寄りセッティング");
-    else if (s.ge.topSpeedMult >= 1.2) feat.push("ハイギア寄り高速セッティング");
-    if (feat.length === 0) feat.push("クセのない標準バランス構成");
+    if (s.ch.weight <= 0.80) feat.push("ちょうかるい シャーシで たかく とんで よくまわる");
+    else if (s.ch.weight >= 1.10) feat.push("じょうぶで おもい シャーシで ちゃくちがつよい");
+    if (s.mo.curve === "trq") feat.push("トルク型モーターで きゅうな さかも ぐいぐい のぼる");
+    else if (s.mo.curve === "rev") feat.push("こうかいてんモーターで さいこうスピードが はやい");
+    else if (s.mo.torque >= 1.8) feat.push("しさくクラスの ちょうパワーモーターを そうび");
+    if (s.ge.torqueMult >= 1.25 && s.ge.topSpeedMult >= 1.25) feat.push("すごい ギアで かそくも さいこうスピードも はやい");
+    else if (s.ge.torqueMult >= 1.2) feat.push("ローギアよりの ダッシュじゅうし セッティング");
+    else if (s.ge.topSpeedMult >= 1.2) feat.push("ハイギアよりの スピードじゅうし セッティング");
+    if (feat.length === 0) feat.push("クセのない バランスのよい パーツくみあわせ");
 
     const curGripPct = Math.round((s.ti.grip[track.surface] || 0.8) * 100);
     const pilot = rival.effectivePilot || rival.skill || {};
     const targetFlips = Number.isFinite(pilot.targetFlips) ? pilot.targetFlips : (rival.flips || 0);
     let hint = "";
-    if (curGripPct < 85) hint = `${SURFACES[track.surface].name}適性が${curGripPct}%と低め！ 専用タイヤを履けば加速で圧倒できるぞ。`;
-    else if (targetFlips >= 3) hint = `${targetFlips}回転を狙う強敵！ こちらも軽量シャーシで回転数を稼ぐか、パーフェクト着地＋0°停止ボーナスで逆転しよう。`;
-    else if (Array.isArray(track.stages) && track.stages.length > 1) hint = `多段コースでは1段目の「パーフェクト着地」が鍵！ 2段目で最高速を乗せて距離で差をつけよう。`;
-    else hint = `相手の予想スコアは ${rival.score}pt。同じ路面適性のタイヤ＋着地直前の姿勢制御で上回れる！`;
+    if (curGripPct < 85) hint = `ライバルは ${SURFACES[track.surface].name} が ${curGripPct}% で にがてそう！ このじめんに あう タイヤをはけば かてるチャンス！`;
+    else if (targetFlips >= 3) hint = `${targetFlips}かいてん を ねらう つわもの！ かるいシャーシで まわすか、パーフェクトちゃくち＋0°ストップで ぎゃくてんしよう。`;
+    else if (Array.isArray(track.stages) && track.stages.length > 1) hint = `れんぞくコースは 1だんめの「パーフェクトちゃくち」が だいじ！ 2だんめで スピードをのせて とおくへ とぼう。`;
+    else hint = `あいての よそうスコアは ${rival.score}pt。じめんに あうタイヤ＋ちゃくちまえに まっすぐ ととのえれば うわまわれる！`;
 
-    return { featureText: feat.join("・"), goodCourses: goodSurfs.length > 0 ? goodSurfs.join(" / ") : gripEntries[0].name, weakCourses: weakSurfs.length > 0 ? weakSurfs.join(" / ") : "ほぼ弱点なし", hint };
+    return { featureText: feat.join("・"), goodCourses: goodSurfs.length > 0 ? goodSurfs.join(" / ") : gripEntries[0].name, weakCourses: weakSurfs.length > 0 ? weakSurfs.join(" / ") : "にがてなし", hint };
   }
 
   function torqueCurve(curveType, r) {
@@ -1521,7 +1638,7 @@
       launched: false, airborne: false, airTime: 0, maxHeight: 0,
       cumFlipAngle: 0, flips: 0, stageFlips: 0,
       landed: false, landingRating: null, crashed: false, tippedOnRollout: false,
-      finished: false, nanDetected: false, settleTimer: 0, elapsed: 0, maxVx: 0, stalledTime: 0,
+      finished: false, nanDetected: false, settleTimer: 0, elapsed: 0, maxVx: 0, maxSpeed: 0, stalledTime: 0,
       rearComp: 0.32, frontComp: 0.32, events: []
     };
   }
@@ -1595,11 +1712,10 @@
 
     if (sim.launched && !isFinalStage && groundContacts === 0) {
       const nextStage = geo.stages[sim.stageIdx + 1];
-      // 次のジャンプ台を越える前に着地していなければ、連続ジャンプのショートカットとして違反扱い。
       if (sim.x > nextStage.rampEnd) {
         const jumpD = Math.max(0, nextStage.rampEnd - curStage.rampEnd);
-        sim.jumpLogs.push({ stage: sim.stageIdx + 1, distance: jumpD, rating: "コース違反!", angleErrDeg: 0, omega: 0, flips: sim.stageFlips });
-        sim.landingRating = "コース違反!";
+        sim.jumpLogs.push({ stage: sim.stageIdx + 1, distance: jumpD, rating: "コースいはん!", angleErrDeg: 0, omega: 0, flips: sim.stageFlips });
+        sim.landingRating = "コースいはん!";
         sim.crashed = true; sim.landed = true; sim.airborne = false; sim.launched = false;
         sim.vx *= 0.25; sim.vy = 0; sim.omega = 0;
         sim.events.push({ type: "crash", reason: "courseViolation" });
@@ -1650,7 +1766,7 @@
       if (input.tilt !== 0) torqueTotal += input.tilt * stats.airSpin * stats.mass * 0.35;
       const rollErr = Math.abs(normalizeAngle(sim.theta));
       if (Math.cos(sim.theta) < 0.25 || rollErr > Math.max(stats.tiltLimitRad * 1.35, 1.15)) {
-        sim.crashed = true; sim.tippedOnRollout = true; sim.landingRating = "転倒!";
+        sim.crashed = true; sim.tippedOnRollout = true; sim.landingRating = "ころんだ!";
         sim.vx *= 0.4; sim.omega = (sim.omega >= 0 ? 1 : -1) * 3.5;
         sim.events.push({ type: "crash", reason: "rollout" });
       }
@@ -1714,6 +1830,8 @@
 
     sim.wheelAngle = (sim.wheelAngle + (sim.vx / WHEEL_R) * subDt) % (Math.PI * 200);
     if (sim.vx > sim.maxVx) sim.maxVx = sim.vx;
+    const curSpd = Math.hypot(sim.vx, sim.vy);
+    if (curSpd > (sim.maxSpeed || 0)) sim.maxSpeed = curSpd;
 
     if (!sim.launched) {
       if (sim.elapsed > 2.5 && sim.vx < 0.35) sim.stalledTime += subDt; else sim.stalledTime = 0;
@@ -1836,6 +1954,7 @@
     const finalStageDist = (sim.stageIdx >= sim.geo.stages.length - 1) ? Math.max(0, sim.x - lastStage.rampEnd) : 0;
     const dist = sim.completedJumpDist + finalStageDist;
     const height = Math.max(0, sim.maxHeight);
+    const maxSpeedKmh = Math.round(Math.max(sim.maxSpeed || 0, sim.maxVx || 0) * 3.6);
     const stopAngleDeg = Math.abs((normalizeAngle(sim.theta) * 180) / Math.PI);
     const lastLog = sim.jumpLogs.length > 0 ? sim.jumpLogs[sim.jumpLogs.length - 1] : null;
     const angleErrDeg = sim.jumpLogs.length > 0 ? sim.jumpLogs.reduce((acc, j) => acc + j.angleErrDeg, 0) / sim.jumpLogs.length : stopAngleDeg;
@@ -1843,8 +1962,8 @@
 
     if (sim.crashed) {
       return {
-        distance: dist, finalJumpDist: finalStageDist, maxHeight: height, flips: 0,
-        rating: sim.landingRating || "クラッシュ!", score: sim.landingRating === "コース違反!" ? 0 : Math.max(0, Math.round(dist * 4 * scoreMult)),
+        distance: dist, finalJumpDist: finalStageDist, maxHeight: height, maxSpeedKmh, flips: 0,
+        rating: sim.landingRating || "クラッシュ!", score: sim.landingRating === "コースいはん!" ? 0 : Math.max(0, Math.round(dist * 4 * scoreMult)),
         angleErrDeg, lastOmega, stopAngleDeg, stopPostureBonus: 0, flipBonus: 0, landBonus: 0, tippedOnRollout: !!sim.tippedOnRollout
       };
     }
@@ -1860,7 +1979,7 @@
     const stopPostureBonus = Math.max(0, Math.round(300 * Math.max(0, 1 - stopAngleDeg / 18)));
     const total = Math.round((dist * 10 + heightPts + flipBonus + landBonus + stopPostureBonus) * scoreMult);
     return {
-      distance: dist, finalJumpDist: finalStageDist, maxHeight: height, flips: sim.flips,
+      distance: dist, finalJumpDist: finalStageDist, maxHeight: height, maxSpeedKmh, flips: sim.flips,
       rating: sim.landingRating || "グッド!", score: Number.isFinite(total) ? total : 0,
       angleErrDeg, lastOmega, stopAngleDeg, stopPostureBonus, flipBonus, landBonus, tippedOnRollout: false
     };
@@ -1877,12 +1996,12 @@
     const isMulti = Array.isArray(track.stages) && track.stages.length > 1;
     const finalAngle = isMulti ? track.stages[track.stages.length - 1].rampAngleDeg : track.rampAngleDeg;
     const flips = (pilot && Number.isFinite(pilot.targetFlips)) ? pilot.targetFlips : 0;
-    if (pilot && pilot.safeMode) return isMulti ? "多段安定着地型" : "安定着地型";
-    if (isMulti) return flips >= 2 ? "多段コンボ型" : "多段リンク安定型";
-    if (finalAngle <= 22) return "高速低角型";
-    if (flips === 0) return "安定着地型";
-    if (flips >= 2) return "ハイフリップ型";
-    return "バランス1回転型";
+    if (pilot && pilot.safeMode) return isMulti ? "れんぞく あんていタイプ" : "あんぜん ちゃくちタイプ";
+    if (isMulti) return flips >= 2 ? "れんぞく コンボタイプ" : "れんぞく あんていタイプ";
+    if (finalAngle <= 22) return "スピード じゅうしタイプ";
+    if (flips === 0) return "あんぜん ちゃくちタイプ";
+    if (flips >= 2) return "くるくる かいてんタイプ";
+    return "バランス 1かいてんタイプ";
   }
 
   function aiControl(sim, pilot) {
@@ -2002,7 +2121,7 @@
     const shuffledNames = [...COSMIC_NAMES].sort(() => rng() - 0.5);
     const rivals = [0, 1, 2].map(idx => ({
       name: shuffledNames[idx][0], title: shuffledNames[idx][1],
-      color: COLORS[Math.floor(rng() * COLORS.length)].hex,
+      color: COLORS[Math.floor(rng() * 8)].hex,
       skill: { targetFlips: 5 - idx, flipDir: rng() > 0.3 ? 1 : -1, landAcc: 0.96 - idx * 0.04 },
       loadout: {
         body: pick(PARTS.body.slice(-4)), chassis: pick(PARTS.chassis.slice(-3)),
@@ -2014,7 +2133,7 @@
 
     return {
       ...base,
-      track: { name: `コスモ第${state.cosmicSeed}セクター`, runwayLen: stages[0].runwayLen, rampLen: finalRamp, rampAngleDeg: finalAngle, surface: surf, theme: "cosmic", stages },
+      track: { name: `コスモ第${state.cosmicSeed}コース`, runwayLen: stages[0].runwayLen, rampLen: finalRamp, rampAngleDeg: finalAngle, surface: surf, theme: "cosmic", stages },
       rivals
     };
   }
@@ -2309,7 +2428,7 @@
     const targetFlips = Number.isFinite(pilot.targetFlips) ? pilot.targetFlips : 0;
     const styleTag = rival.styleTag || getRivalStyleTag(tournament.track, pilot);
     document.getElementById("demoBanner").style.display = "flex";
-    document.getElementById("demoBannerText").textContent = `📺 ${labelText}【${styleTag}・目標${targetFlips}回転】`;
+    document.getElementById("demoBannerText").textContent = `📺 ${labelText}【${styleTag}・ねらい${targetFlips}かいてん】`;
     document.getElementById("hudModeBadge").textContent = "ライバルデモ";
     document.getElementById("hudModeBadge").className = "badge purple";
     document.getElementById("hudTrackTitle").textContent = `${tournament.track.name} (${rival.name})`;
@@ -2348,7 +2467,7 @@
     document.getElementById("btnStageExit").textContent = "◀ とじる";
 
     const sel = document.getElementById("repGhostSelect");
-    sel.innerHTML = `<option value="none">👻 ゴースト比較なし</option>`;
+    sel.innerHTML = `<option value="none">👻 くらべるゴーストなし</option>`;
     const validGhosts = ghostChoices.filter(g => g && g.replayData && g.replayData.track);
     validGhosts.forEach((g, idx) => {
       const opt = document.createElement("option");
@@ -2394,7 +2513,7 @@
   }
   function updateReplayPlayButton() {
     if (!replayContext) return;
-    document.getElementById("btnRepPlayPause").textContent = replayContext.playing ? "⏸ 停止" : "▶ 再生";
+    document.getElementById("btnRepPlayPause").textContent = replayContext.playing ? "⏸ とめる" : "▶ みる";
   }
   function updateReplayUI() {
     if (!replayContext) return;
@@ -2418,7 +2537,7 @@
     const gInfo = document.getElementById("repGhostInfo");
     if (ghostSim) {
       const diffD = getLiveJumpDistance(sim) - getLiveJumpDistance(ghostSim);
-      gInfo.textContent = `差 ${diffD >= 0 ? "+" : ""}${diffD.toFixed(1)}m`;
+      gInfo.textContent = `きょりのさ ${diffD >= 0 ? "+" : ""}${diffD.toFixed(1)}m`;
       gInfo.style.color = diffD >= 0 ? "var(--green)" : "var(--pink)";
     } else gInfo.textContent = "";
 
@@ -2532,7 +2651,7 @@
         c.accumulator -= FIXED_DT;
       }
 
-      if (sim.nanDetected || !isSimStateFinite(sim)) { triggerEmergencyRecovery("⚠️ けいさんエラー(NaN)が おきました。やりなおしてね！"); return; }
+      if (sim.nanDetected || !isSimStateFinite(sim)) { triggerEmergencyRecovery("⚠️ けいさんエラーが おきました。やりなおしてね！"); return; }
 
       while (sim.events.length > 0) {
         const ev = sim.events.shift();
@@ -2549,7 +2668,7 @@
           spawnParticles(c, sim.x, getGroundY(sim.geo, sim.x) + 0.2, sim.vx, 3, SURFACES[sim.geo.surface].groundTop, 16, 5);
         } else if (ev.type === "crash") {
           SFX.crash();
-          addPopup(c, ev.reason === "courseViolation" ? "コース違反!!" : (ev.reason === "rollout" ? "転倒クラッシュ!!" : "クラッシュ!!"), sim.x, sim.y + 2.5, "#ff3b7f");
+          addPopup(c, ev.reason === "courseViolation" ? "コースいはん!!" : (ev.reason === "rollout" ? "ころんじゃった!!" : "クラッシュ!!"), sim.x, sim.y + 2.5, "#ff3b7f");
           spawnParticles(c, sim.x, getGroundY(sim.geo, sim.x) + 0.4, sim.vx, 6, "#ff7b29", 26, 6);
         }
       }
@@ -2640,7 +2759,7 @@
       ctx.beginPath(); ctx.moveTo(cx + Math.cos(aPerf)*(arcR-4), cy + Math.sin(aPerf)*(arcR-4)); ctx.lineTo(cx + Math.cos(aPerf)*(arcR+3), cy + Math.sin(aPerf)*(arcR+3)); ctx.stroke();
     }
     ctx.strokeStyle = "rgba(255, 255, 255, 0.32)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(cx - r + 7, cy); ctx.lineTo(cx + r - 7, cy); ctx.stroke();
-    ctx.fillStyle = "rgba(255, 255, 255, 0.55)"; ctx.font = "900 7px sans-serif"; ctx.textAlign = "center"; ctx.fillText("UP", cx, cy - r + 11);
+    ctx.fillStyle = "rgba(255, 255, 255, 0.55)"; ctx.font = "900 7px sans-serif"; ctx.textAlign = "center"; ctx.fillText("うえ", cx, cy - r + 11);
 
     const rawAngleErr = Math.abs(normalizeAngle(sim.theta)), omegaPen = Math.max(0, Math.abs(sim.omega) - 2.2) * 0.045;
     const effErr = rawAngleErr + omegaPen, cosCheck = Math.cos(sim.theta);
@@ -2648,7 +2767,7 @@
     if (cosCheck >= 0.15 && rawAngleErr <= tiltLim * 1.28 && effErr <= safeLim && Math.abs(sim.omega) <= 6.8) {
       attColor = "#2ee59d"; attLabel = (effErr <= perfLim && Math.abs(sim.omega) <= 3.8) ? "カンペキ!" : "あんぜん";
     } else if (cosCheck >= 0.15 && rawAngleErr <= tiltLim * 1.28 && effErr <= tiltLim * 1.48) {
-      attColor = "#ffbe0b"; attLabel = Math.abs(sim.omega) > 5.5 ? "回転はやい!" : "ギリギリ";
+      attColor = "#ffbe0b"; attLabel = Math.abs(sim.omega) > 5.5 ? "まわりすぎ!" : "ギリギリ";
     }
 
     ctx.save(); ctx.translate(cx, cy); ctx.rotate(-sim.theta);
@@ -2667,7 +2786,7 @@
 
     const flipThresh = Math.PI * 1.68, sameDir = Math.abs(sim.omega) < 0.25 || Math.sign(sim.cumFlipAngle) === Math.sign(sim.omega);
     const nextProg = (sim.airborne && !sim.landed && sameDir) ? Math.max(0, Math.min(1, Math.abs(sim.cumFlipAngle) / flipThresh)) : 0;
-    ctx.fillStyle = "#9ab0db"; ctx.font = "bold 9px sans-serif"; ctx.fillText(`つぎの1回転 ${Math.round(nextProg * 100)}%`, 86, 33);
+    ctx.fillStyle = "#9ab0db"; ctx.font = "bold 9px sans-serif"; ctx.fillText(`つぎのかいてん ${Math.round(nextProg * 100)}%`, 86, 33);
     roundRectPath(ctx, 86, 38, 82, 9, 4); ctx.fillStyle = "#090e1c"; ctx.fill();
     if (nextProg > 0.01) { roundRectPath(ctx, 87, 39, Math.max(6, 80 * nextProg), 7, 3); ctx.fillStyle = nextProg > 0.8 ? "#ffbe0b" : "#00e5ff"; ctx.fill(); }
 
@@ -2705,7 +2824,7 @@
     let readout = `${curH.toFixed(1)}m`, tagColor = "#00e5ff";
     if (sim.vy < -0.5) {
       const tGround = Math.max(0, (sim.vy + Math.sqrt(Math.max(0, sim.vy * sim.vy + 2 * GRAVITY * curH))) / GRAVITY);
-      readout = `▼ ${curH.toFixed(0)}m (${tGround.toFixed(1)}s)`; tagColor = tGround <= 0.8 ? "#ffbe0b" : "#38bdf8";
+      readout = `▼ ${curH.toFixed(0)}m (あと${tGround.toFixed(1)}s)`; tagColor = tGround <= 0.8 ? "#ffbe0b" : "#38bdf8";
     } else if (sim.vy > 0.5) { readout = `▲ ${curH.toFixed(0)}m`; tagColor = "#2ee59d"; }
 
     ctx.font = `900 ${Math.round(11 * uiScale)}px sans-serif`;
@@ -2714,7 +2833,7 @@
     ctx.strokeStyle = tagColor; ctx.lineWidth = 1.2; ctx.stroke();
     ctx.fillStyle = tagColor; ctx.textAlign = "center"; ctx.fillText(readout, pillX + textW * 0.5, pillY + 14);
     ctx.fillStyle = "#9ab0db"; ctx.font = "900 9px sans-serif"; ctx.textAlign = "right";
-    ctx.fillText(`${maxScale}m`, barX + barW, topY - 6); ctx.fillText("地面", barX + barW, topY + barH + 13);
+    ctx.fillText(`${maxScale}m`, barX + barW, topY - 6); ctx.fillText("じめん", barX + barW, topY + barH + 13);
   }
 
   function renderStage(c) {
@@ -2772,7 +2891,7 @@
         if (signX > -80 && signX < W + 80) {
           ctx.fillStyle = "rgba(9,13,26,0.85)"; roundRectPath(ctx, signX - 38, signY - 16, 76, 18, 5); ctx.fill();
           ctx.fillStyle = si === geo.stages.length - 1 ? "#ffbe0b" : "#00e5ff"; ctx.font = "900 10px sans-serif"; ctx.textAlign = "center";
-          ctx.fillText(si === geo.stages.length - 1 ? "FINAL JUMP" : `JUMP ${si + 1}`, signX, signY - 3);
+          ctx.fillText(si === geo.stages.length - 1 ? "さいごの台" : `ジャンプ ${si + 1}`, signX, signY - 3);
         }
       }
     }
@@ -2811,7 +2930,7 @@
       ctx.save(); ctx.globalAlpha = 0.45;
       drawBuggy(ctx, gbx, gDrawBy, gs.theta, gs.wheelAngle, gs.loadout, gColor, gs.rearComp, gs.frontComp, buggyScale, false);
       ctx.globalAlpha = 0.9; ctx.fillStyle = "#ffbe0b"; ctx.font = "900 11px sans-serif"; ctx.textAlign = "center";
-      ctx.fillText("👻 GHOST", gbx, gDrawBy - 36 * buggyScale);
+      ctx.fillText("👻 ゴースト", gbx, gDrawBy - 36 * buggyScale);
       ctx.restore();
     }
 
@@ -2843,7 +2962,7 @@
     ctx.fillStyle = sim.slipping ? "#ffbe0b" : (rpmFill > 0.88 ? "#ff3b7f" : "#00e5ff");
     ctx.fillRect(barX + 2, barY + 2, (barW - 4) * rpmFill, 14);
     ctx.fillStyle = "#fff"; ctx.font = "900 10px sans-serif"; ctx.textAlign = "left";
-    ctx.fillText(sim.slipping ? "スリップ中!" : "モーターパワー", barX + 6, barY + 13);
+    ctx.fillText(sim.slipping ? "すべってる!" : "モーターパワー", barX + 6, barY + 13);
 
     drawAttitudeAndFlipHUD(c, W, H); drawAltitudeBar(c, W, H);
   }
@@ -2867,21 +2986,50 @@
     if (res.distance > state.stats.bestDist) state.stats.bestDist = res.distance;
     if (res.maxHeight > state.stats.bestHeight) state.stats.bestHeight = res.maxHeight;
     if (res.flips > state.stats.bestFlips) state.stats.bestFlips = res.flips;
+    if ((res.maxSpeedKmh || 0) > (state.stats.bestSpeedKmh || 0)) state.stats.bestSpeedKmh = res.maxSpeedKmh;
+    if (!c.isTest && res.score > (state.stats.bestScore || 0)) state.stats.bestScore = res.score;
+
     state.records.bestDist = Math.max(state.records.bestDist || 0, res.distance);
     state.records.bestHeight = Math.max(state.records.bestHeight || 0, res.maxHeight);
     state.records.bestFlips = Math.max(state.records.bestFlips || 0, res.flips);
+
+    const allStagesPerfect = !c.sim.crashed && c.sim.jumpLogs.length > 0 && c.sim.jumpLogs.every(j => j.rating === "パーフェクト!");
+    if (allStagesPerfect) {
+      state.stats.totalPerfects = (state.stats.totalPerfects || 0) + 1;
+      state.records.coursePerfects = state.records.coursePerfects || {};
+      state.records.coursePerfects[t.id] = true;
+    }
 
     unlockAchievement("a_first_jump");
     if (res.rating === "パーフェクト!") unlockAchievement("a_perfect");
     if (res.flips >= 1) unlockAchievement("a_flip1");
     if (res.flips >= 2) unlockAchievement("a_flip2");
     if (res.flips >= 3) unlockAchievement("a_flip3");
+    if (!c.sim.crashed && res.flips >= 5) unlockAchievement("a_flip5");
+    if (!c.sim.crashed && res.stopAngleDeg <= 1.0) unlockAchievement("a_pinpoint_stop");
+    if (c.sim.geo.isMulti && allStagesPerfect && c.sim.jumpLogs.length >= c.sim.geo.stages.length) unlockAchievement("a_multi_perfect");
     if (res.distance >= 100) unlockAchievement("a_dist100");
     if (res.distance >= 250) unlockAchievement("a_dist250");
+    if (res.distance >= 450) unlockAchievement("a_dist450");
     if (res.maxHeight >= 40) unlockAchievement("a_height40");
+    if (res.maxHeight >= 80) unlockAchievement("a_height80");
+    if ((res.maxSpeedKmh || 0) >= 200) unlockAchievement("a_speed200");
+    if (state.stats.totalJumps >= 50) unlockAchievement("a_jumps50");
+
+    const eq = state.equipped;
+    const isStarterAll = getPart("body", eq.body).starter &&
+      eq.chassis === "ch_normal" && eq.motor === "m_540" && eq.battery === "bat_nicd" &&
+      eq.gear === "g_std" && eq.damper === "d_norm" && eq.tire === "t_norm";
+    if (isStarterAll && !c.sim.crashed && res.flips >= 1 && res.rating === "パーフェクト!") unlockAchievement("a_starter_flip_perf");
+    if (!c.sim.crashed && res.flips >= 15) unlockAchievement("a_imp_spin15");
 
     let playerRank = null, prize = 0, visitBonus = 0, prizeNote = "", standings = [];
     if (!c.isTest) {
+      if (allStagesPerfect) {
+        state.stats.perfectStreak = (state.stats.perfectStreak || 0) + 1;
+        if (state.stats.perfectStreak > (state.stats.bestPerfectStreak || 0)) state.stats.bestPerfectStreak = state.stats.perfectStreak;
+      } else state.stats.perfectStreak = 0;
+
       const entries = [
         ...c.rivals.map(r => ({ isPlayer: false, name: r.name, title: r.title, score: r.score, distance: r.distance, flips: r.flips, rivalObj: r })),
         { isPlayer: true, name: "あなた", title: getPart("body", state.equipped.body).name, score: res.score, distance: res.distance, flips: res.flips }
@@ -2892,24 +3040,13 @@
 
       if (state.difficulty === "EASY") {
         const easyProg = state.progressByDifficulty.EASY;
-        if (!easyProg.firstVisitBonusClaimed[t.id]) {
-          visitBonus = getEasyVisitBonusAmount(t);
-          easyProg.firstVisitBonusClaimed[t.id] = true;
-        }
+        if (!easyProg.firstVisitBonusClaimed[t.id]) { visitBonus = getEasyVisitBonusAmount(t); easyProg.firstVisitBonusClaimed[t.id] = true; }
         if (playerRank === 1) {
-          if (!easyProg.firstWinClaimed[t.id]) {
-            prize = t.prizes[0];
-            easyProg.firstWinClaimed[t.id] = true;
-            prizeNote = `🎉 初回1位 優勝賞金 +${prize}G!`;
-          } else {
-            prize = 0;
-            prizeNote = `（EASYの優勝賞金は 初回1位で獲得済み）`;
-          }
+          if (!easyProg.firstWinClaimed[t.id]) { prize = t.prizes[0]; easyProg.firstWinClaimed[t.id] = true; prizeNote = `🎉 はじめての 1い しょうきん +${prize}G!`; }
+          else { prize = 0; prizeNote = `（EASYの 1いしょうきんは もらいずみだよ）`; }
         } else {
           prize = 0;
-          prizeNote = playerRank <= 3
-            ? `（3位以内で次の大会へ！ 初回1位で +${t.prizes[0]}G）`
-            : `（1位をとると 初回優勝賞金 +${t.prizes[0]}G!）`;
+          prizeNote = playerRank <= 3 ? `（3い いないで つぎのたいかいへ！ 1いで +${t.prizes[0]}G）` : `（1いをとると はじめてしょうきん +${t.prizes[0]}G!）`;
         }
         state.money += prize + visitBonus;
       } else {
@@ -2921,7 +3058,6 @@
       if (playerRank < prevBest) state.bestRank[t.id] = playerRank;
       if (playerRank === 1) state.records.totalWins = (state.records.totalWins || 0) + 1;
 
-      // 新規履歴登録（radar配列は保存せずlocalStorageを軽量化）
       pushHistoryEntry({
         id: "h_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
         at: Date.now(), favorite: false, physicsVersion: PHYSICS_VERSION,
@@ -2934,11 +3070,19 @@
         replayData: c.recorder ? c.recorder : null
       });
 
-      // EASYモード制限：進行・パーツ解放に関わる実績（優勝系）はEASYでは解除しない
+      if (state.stats.perfectStreak >= 3) unlockAchievement("a_perfect_streak3");
+      if (res.score >= 5000) unlockAchievement("a_score5000");
+      if (res.score >= 10000) unlockAchievement("a_score10000");
+      if ((state.records.totalWins || 0) >= 15) unlockAchievement("a_wins15");
+      if (!c.sim.crashed && res.flips >= 5 && res.angleErrDeg <= 0.2 && res.stopAngleDeg <= 0.05) unlockAchievement("a_imp_zero");
+      if (!c.sim.crashed && res.score >= 25000) unlockAchievement("a_imp_score25k");
+
       if (state.difficulty !== "EASY") {
         if (t.id === "t1_local" && playerRank === 1) unlockAchievement("a_t1_win");
-        if (countWins1st() >= 3) unlockAchievement("a_triple_win");
+        if (countNormalOrHardWins() >= 3) unlockAchievement("a_triple_win");
         if (t.id === "t7_cosmic" && playerRank === 1) unlockAchievement("a_cosmic_win");
+        if (countNormalOrHardWins() >= TOURNAMENTS.length) unlockAchievement("a_all_tourn_win");
+        if (state.difficulty === "HARD" && countRankOneInMap(state.progressByDifficulty.HARD.bestRank) >= TOURNAMENTS.length) unlockAchievement("a_hard_all_win");
       }
 
       if (playerRank <= 3) SFX.win();
@@ -2955,33 +3099,31 @@
 
     document.getElementById("resStats").innerHTML = `
       <div class="result-box"><span>とんだ きょり</span><strong>${res.distance.toFixed(1)} m</strong></div>
-      <div class="result-box"><span>さいこう たかさ</span><strong>${res.maxHeight.toFixed(1)} m</strong></div>
-      <div class="result-box"><span>フリップ</span><strong>${res.flips} かい</strong></div>
+      <div class="result-box"><span>いちばん たかい</span><strong>${res.maxHeight.toFixed(1)} m</strong></div>
+      <div class="result-box"><span>かいてん</span><strong>${res.flips} かい</strong></div>
       <div class="result-box"><span>ちゃくち / スコア</span><strong style="color:var(--gold);">${res.rating} (${res.score}pt)</strong></div>
     `;
 
-    const stopLabel = res.tippedOnRollout ? `<strong style="color:var(--pink);">転倒ペナルティ (0 pt)</strong>` : `<strong style="color:var(--green);">+${res.stopPostureBonus} pt (${res.stopAngleDeg.toFixed(1)}°)</strong>`;
+    const stopLabel = res.tippedOnRollout ? `<strong style="color:var(--pink);">ころんでしまった！ (0 pt)</strong>` : `<strong style="color:var(--green);">+${res.stopPostureBonus} pt (${res.stopAngleDeg.toFixed(1)}°)</strong>`;
     document.getElementById("resBreakdown").innerHTML = `
-      <div><span>ちゃくち角度ズレ</span><strong>${res.angleErrDeg.toFixed(1)}° (ω:${res.lastOmega.toFixed(1)})</strong></div>
-      <div><span>停止姿勢ボーナス</span>${stopLabel}</div>
-      <div><span>フリップボーナス</span><strong style="color:var(--gold);">+${res.flipBonus} pt (${res.flips}回)</strong></div>
+      <div><span>ちゃくちの かたむき</span><strong>${res.angleErrDeg.toFixed(1)}° (いきおい:${res.lastOmega.toFixed(1)})</strong></div>
+      <div><span>ピタッと ボーナス</span>${stopLabel}</div>
+      <div><span>かいてん ボーナス</span><strong style="color:var(--gold);">+${res.flipBonus} pt (${res.flips}かい)</strong></div>
     `;
 
     const tournBox = document.getElementById("resTournBox");
     if (!c.isTest) {
       tournBox.style.display = "block";
       const rankIcons = ["🥇 1い！ ゆうしょう!!", "🥈 2い！ すごい！", "🥉 3い！ 入しょう！", "4い！ つぎは がんばろう！"];
-      const bonusTxt = visitBonus > 0 ? ` ＋ 初参加ボーナス +${visitBonus}G` : "";
-      const prizeTxt = state.difficulty === "EASY"
-        ? `${rankIcons[playerRank - 1]}  ${prizeNote}${bonusTxt}`
-        : `${rankIcons[playerRank - 1]}  しょうきん +${prize}G`;
+      const bonusTxt = visitBonus > 0 ? ` ＋ はじめてさんか +${visitBonus}G` : "";
+      const prizeTxt = state.difficulty === "EASY" ? `${rankIcons[playerRank - 1]}  ${prizeNote}${bonusTxt}` : `${rankIcons[playerRank - 1]}  しょうきん +${prize}G`;
       document.getElementById("resPrizeText").textContent = prizeTxt;
 
       const listEl = document.getElementById("resRankList"); listEl.innerHTML = "";
       standings.forEach((s, idx) => {
         const row = document.createElement("div"); row.className = "rank-row" + (s.isPlayer ? " is-player" : "");
         row.innerHTML = `
-          <div><strong>${idx + 1}い</strong> ${s.name} <span style="color:var(--text-dim); font-size:11px;">(${s.distance.toFixed(1)}m / ${s.flips}回)</span></div>
+          <div><strong>${idx + 1}い</strong> ${s.name} <span style="color:var(--text-dim); font-size:11px;">(${s.distance.toFixed(1)}m / ${s.flips}かい)</span></div>
           <div style="display:flex; align-items:center; gap:6px;">
             <strong>${s.score} pt</strong>
             ${!s.isPlayer ? `<button class="btn btn-ghost btn-sm" data-watch="${idx}">🎬 リプレイ</button>` : ""}
@@ -2992,8 +3134,8 @@
             try {
               SFX.click(); modal.classList.remove("active");
               const rvRep = buildBotReplayData(c.tournament.track, s.rivalObj, state.difficulty);
-              const ghosts = lastRunReplayData ? [{ label: "あなたの走り", replayData: lastRunReplayData }] : [];
-              launchReplayViewer(rvRep, `${s.rivalObj.name}の 入力リプレイ`, ghosts, () => showResultsModal(c, res, playerRank, prize, visitBonus, prizeNote, standings));
+              const ghosts = lastRunReplayData ? [{ label: "あなたの はしり", replayData: lastRunReplayData }] : [];
+              launchReplayViewer(rvRep, `${s.rivalObj.name}の はしりリプレイ`, ghosts, () => showResultsModal(c, res, playerRank, prize, visitBonus, prizeNote, standings));
             } catch (err) { reportUiError("はしりをみる", err); }
           };
         }
@@ -3007,22 +3149,63 @@
       SFX.click(); modal.classList.remove("active");
       const ghosts = [];
       const bestRec = findBestReplayForCourse(c.tournament.id, state.difficulty);
-      if (bestRec && bestRec.replayData) ghosts.push({ label: `自己ベスト (${bestRec.score}pt)`, replayData: bestRec.replayData });
-      if (c.rivals && c.rivals[0]) { try { ghosts.push({ label: `1位 ${c.rivals[0].name}`, replayData: buildBotReplayData(c.tournament.track, c.rivals[0], state.difficulty) }); } catch (_) {} }
-      launchReplayViewer(lastRunReplayData, `あなたの 入力リプレイ（${c.tournament.track.name}）`, ghosts, () => showResultsModal(c, res, playerRank, prize, visitBonus, prizeNote, standings));
+      if (bestRec && bestRec.replayData) ghosts.push({ label: `じぶんの ベスト (${bestRec.score}pt)`, replayData: bestRec.replayData });
+      if (c.rivals && c.rivals[0]) { try { ghosts.push({ label: `1い ${c.rivals[0].name}`, replayData: buildBotReplayData(c.tournament.track, c.rivals[0], state.difficulty) }); } catch (_) {} }
+      launchReplayViewer(lastRunReplayData, `あなたの はしりリプレイ（${c.tournament.track.name}）`, ghosts, () => showResultsModal(c, res, playerRank, prize, visitBonus, prizeNote, standings));
     };
 
     const btnRetry = document.getElementById("btnResRetry"); btnRetry.style.display = c.isTest ? "inline-flex" : "none";
     const btnRepeat = document.getElementById("btnResRepeat"); btnRepeat.style.display = !c.isTest ? "inline-flex" : "none";
     const fee = getTournamentFee(c.tournament);
     btnRepeat.disabled = state.money < fee;
-    btnRepeat.textContent = state.money < fee ? `🔁 再出場には ${fee}G ひつよう` : "🔁 この大会にもう一度出場";
+    btnRepeat.textContent = state.money < fee ? `🔁 もういちど出るには ${fee}G ひつよう` : "🔁 もういちど このたいかいに でる";
     btnRepeat.onclick = () => {
       if (state.money < fee) { showToast("さんかひが たりないよ！"); return; }
       SFX.click(); state.money -= fee; state.selectedTournamentId = c.tournament.id;
       state.visitedTournaments[c.tournament.id] = true; saveState(); updateHeader();
       modal.classList.remove("active"); launchPlayerRun(c.tournament, false);
     };
+
+    const btnNext = document.getElementById("btnResNext");
+    const nextBaseT = !c.isTest ? TOURNAMENTS.find(x => x.tier === c.tournament.tier + 1) : null;
+    if (nextBaseT && isTournamentUnlocked(nextBaseT)) {
+      const nextT = getActiveTournament(nextBaseT.id);
+      const nextFee = getTournamentFee(nextT);
+      btnNext.style.display = "inline-flex";
+      btnNext.disabled = state.money < nextFee;
+      btnNext.textContent = state.money < nextFee
+        ? `🚀 つぎの たいかいへ（${nextFee}G ひつよう）`
+        : `🚀 つぎの たいかいへ（${nextT.name}）`;
+      btnNext.onclick = () => {
+        try {
+          if (state.money < nextFee) { showToast("さんかひが たりないよ！"); return; }
+          SFX.click();
+          state.money -= nextFee;
+          state.selectedTournamentId = nextT.id;
+          const visited = hasTournamentRivalInfo(nextT.id);
+          const watchDemo = state.demoToggle[nextT.id] !== undefined ? state.demoToggle[nextT.id] : !visited;
+          state.visitedTournaments[nextT.id] = true;
+          if (state.demoToggle[nextT.id] === undefined) state.demoToggle[nextT.id] = false;
+          saveState();
+          updateHeader();
+          modal.classList.remove("active");
+          if (watchDemo) {
+            let first = null;
+            try { first = getTournamentRivalsWithScores(nextT)[0]; } catch (rErr) { console.error(rErr); }
+            if (first) launchRivalDemo(nextT, first, `1い ${first.name}の はしり`, () => launchPlayerRun(nextT, false));
+            else launchPlayerRun(nextT, false);
+          } else {
+            launchPlayerRun(nextT, false);
+          }
+        } catch (err) {
+          reportUiError("つぎの たいかいへ", err);
+        }
+      };
+    } else {
+      btnNext.style.display = "none";
+      btnNext.onclick = null;
+    }
+
     btnRetry.onclick = () => { try { modal.classList.remove("active"); launchPlayerRun(c.tournament, true); } catch (err) { reportUiError("テストそうこう", err); } };
     document.getElementById("btnResGarage").onclick = () => { modal.classList.remove("active"); currentTab = "garage"; exitStageToMenu(); };
     document.getElementById("btnResShop").onclick = () => { modal.classList.remove("active"); currentTab = "shop"; exitStageToMenu(); };
@@ -3033,7 +3216,7 @@
   function openTestSelectModal(t) {
     const modal = document.getElementById("testSelectModal"), surf = SURFACES[t.track.surface];
     document.getElementById("testSelectTitle").textContent = `🧪 「${t.name}」を テスト用に えらぶ`;
-    document.getElementById("testSelectDesc").textContent = `コース：${t.track.name}（${surf.name} / さいしゅうかくど ${t.track.rampAngleDeg}°）\nテストそうこうに いくか、ガレージで パーツをかえるか えらんでね！`;
+    document.getElementById("testSelectDesc").textContent = `コース：${t.track.name}（${surf.name} / さいごのかくど ${t.track.rampAngleDeg}°）\nテストそうこうに いくか、ガレージで パーツをかえるか えらんでね！`;
     document.getElementById("btnTestGoRun").onclick = () => { try { SFX.click(); state.selectedTournamentId = t.id; saveState(); modal.classList.remove("active"); launchPlayerRun(t, true); } catch (err) { reportUiError("テストそうこう", err); } };
     document.getElementById("btnTestGoGarage").onclick = () => { SFX.click(); state.selectedTournamentId = t.id; saveState(); modal.classList.remove("active"); currentTab = "garage"; renderCurrentTab(); showToast(`テストコースを「${t.name}」に セットしたよ！`); };
     document.getElementById("btnTestCancel").onclick = () => { SFX.click(); modal.classList.remove("active"); };
@@ -3041,11 +3224,61 @@
   }
 
   /* =========================================================================
-     UI TABS RENDERING
+     UI TABS RENDERING & HEADER DIFFICULTY POPOVER
      ========================================================================= */
   let currentTab = "tournaments", garageCat = "motor", shopCat = "tire", rivalViewTournId = "t1_local";
   let prevEquippedSnapshot = null, garageCompareMode = "none", garagePreviewPart = null;
   let rivalViewDiffMode = "current", rivalCompareSelf = true, historyFilterMode = "all";
+  let achCatFilter = "all", achOnlyTodo = false;
+
+  const diffPopover = document.getElementById("diffPopover");
+  const btnDiffPill = document.getElementById("btnDiffPill");
+
+  function closeDiffPopover() {
+    diffPopover.classList.remove("active");
+    btnDiffPill.setAttribute("aria-expanded", "false");
+  }
+  function renderDiffPopover() {
+    diffPopover.innerHTML = "";
+    DIFFICULTIES.forEach(d => {
+      const cfg = DIFFICULTY_CONFIG[d];
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "diff-opt" + (state.difficulty === d ? " active" : "");
+      const col = d === "EASY" ? "var(--green)" : d === "HARD" ? "var(--pink)" : "var(--cyan)";
+      btn.innerHTML = `
+        <div class="diff-opt-head">
+          <span style="color:${col};">${cfg.shortLabel} (${cfg.label})</span>
+          ${state.difficulty === d ? `<span class="badge cyan">いまここ</span>` : ""}
+        </div>
+        <div class="diff-opt-desc">${cfg.starterSummary}</div>
+      `;
+      btn.onclick = () => {
+        SFX.click();
+        setDifficulty(d);
+        closeDiffPopover();
+      };
+      diffPopover.appendChild(btn);
+    });
+  }
+  function toggleDiffPopover() {
+    const willOpen = !diffPopover.classList.contains("active");
+    if (!willOpen) { closeDiffPopover(); return; }
+    renderDiffPopover();
+    diffPopover.style.left = "";
+    diffPopover.style.right = "0";
+    diffPopover.classList.add("active");
+    btnDiffPill.setAttribute("aria-expanded", "true");
+    const rect = diffPopover.getBoundingClientRect();
+    if (rect.left < 8) {
+      diffPopover.style.right = "auto";
+      diffPopover.style.left = "0";
+      const rect2 = diffPopover.getBoundingClientRect();
+      if (rect2.right > window.innerWidth - 8) {
+        diffPopover.style.left = `${Math.max(-rect2.left + 8, window.innerWidth - 8 - rect2.right)}px`;
+      }
+    }
+  }
 
   function applyUiSettings() {
     const scalePct = Number((state.settings && state.settings.uiScale) || 100);
@@ -3054,10 +3287,11 @@
   function updateHeader() {
     document.getElementById("uiMoney").textContent = state.money.toLocaleString();
     document.getElementById("uiBodyPill").textContent = `🏎️ ${getPart("body", state.equipped.body).name}`;
-    document.getElementById("btnDiffPill").textContent = `🎯 ${state.difficulty}`;
+    btnDiffPill.textContent = `🎯 ${state.difficulty} ▾`;
     document.getElementById("btnMute").textContent = state.muted ? "🔇 おと OFF" : "🔊 おと ON";
   }
   function renderCurrentTab() {
+    closeDiffPopover();
     applySceneBgm(sceneForTab(currentTab)); updateHeader();
     document.querySelectorAll(".tab-btn").forEach(btn => btn.classList.toggle("active", btn.dataset.tab === currentTab));
     const container = document.getElementById("tabContent");
@@ -3068,7 +3302,6 @@
     else if (currentTab === "history") renderHistoryTab(container);
     else if (currentTab === "achievements") renderAchievementsTab(container);
   }
-
 
   function hasTournamentRivalInfo(tournamentId) {
     const progress = state.progressByDifficulty || {};
@@ -3082,18 +3315,20 @@
   function renderTournamentsTab(el) {
     const diffCfg = getDiffConfig(), isEasy = state.difficulty === "EASY";
     const ruleSummary = isEasy
-      ? "EASYルール：参加費むりょう・3位以内でつぎへ！ 賞金は初回1位のみ（パーツ解放なし）"
+      ? "EASYルール：さんかひ むりょう・3い いないで つぎへ！ しょうきんは はじめての 1い だけ（ショップは ふえないよ）"
       : "ちく・けんたいかいは 2い いない、ぜんこくたいかいからは 1いで つぎへ！";
     el.innerHTML = `
       <div class="section-head">
         <div class="section-title">🏆 たいかいを えらぼう（${diffCfg.label}）</div>
         <div style="font-size:12px; color:var(--text-dim);">${ruleSummary}</div>
       </div>
-      <div class="hint-box">💡 コースの <strong>じょそう・かくど・じめん</strong> を みて、ガレージで パーツの <strong>相性</strong> や <strong>コース適性</strong> をあわせてから チャレンジしよう！${state.difficulty === "HARD" ? '<br><strong style="color:var(--gold);">🔥 HARDスコアは NORMALの1.2倍（+20%）！</strong>' : ''}</div>
+      <div class="hint-box">💡 コースの <strong>みちのながさ・さかのかくど・じめん</strong> を みて、ガレージで パーツの <strong>くみあわせ</strong> や <strong>あいしょう</strong> をあわせてから チャレンジしよう！${state.difficulty === "HARD" ? '<br><strong style="color:var(--gold);">🔥 HARDスコアは NORMALの1.2ばい（+20%）！</strong>' : ''}</div>
       <div class="grid-cards" id="tournGrid"></div>
     `;
     const grid = document.getElementById("tournGrid");
     const easyProg = isEasy ? state.progressByDifficulty.EASY : null;
+    const pByDiff = state.progressByDifficulty || {};
+    const coursePerfs = (state.records && state.records.coursePerfects) || {};
 
     TOURNAMENTS.forEach(baseT => {
       const unlocked = isTournamentUnlocked(baseT), t = getActiveTournament(baseT.id), surf = SURFACES[t.track.surface];
@@ -3104,7 +3339,7 @@
 
       if (!unlocked) {
         const lockReason = (baseT.tier > diffCfg.maxTier)
-          ? `なんいど EASY では「ぜんこくたいかい」まで！ ⚙️せってい で NORMAL / HARD にすると ちょうせんできるよ`
+          ? `むずかしさ EASY では「ぜんこくたいかい」まで！ うえのボタンで NORMAL / HARD にすると ちょうせんできるよ`
           : `かいほうじょうけん：${isEasy ? "まえの たいかいで 3い いない" : t.unlockDesc}`;
         card.innerHTML = `<div class="card-title-row"><div class="card-title">🔒 ${t.name}</div><span class="badge">Lv.${t.tier}</span></div><div style="font-size:13px; color:var(--text-dim);">${lockReason}</div>`;
         grid.appendChild(card); return;
@@ -3115,23 +3350,29 @@
       const stageBadge = stageCount > 1 ? `<span class="badge purple">${stageCount}れんぞく台</span>` : "";
       const rankBadge = best ? `<span class="badge gold">さいこう ${best}い</span>` : `<span class="badge cyan">NEW</span>`;
       const canAfford = state.money >= fee;
-      const courseSpecText = stageCount > 1 ? `${stageCount}段テーブルトップ` : `${t.track.runwayLen}m / ${t.track.rampLen}m`;
+      const courseSpecText = stageCount > 1 ? `${stageCount}れんぞくジャンプ` : `${t.track.runwayLen}m / ${t.track.rampLen}m`;
 
       let prizeDisplay = `1い しょうきん: <strong style="color:var(--gold);">${t.prizes[0]}G</strong>`;
       if (isEasy && easyProg) {
         const winDone = !!easyProg.firstWinClaimed[t.id];
         const visitDone = !!easyProg.firstVisitBonusClaimed[t.id];
-        prizeDisplay = `初回1位: <strong style="color:${winDone ? "var(--text-dim)" : "var(--gold)"};">${winDone ? "受取済✓" : t.prizes[0] + "G"}</strong> / 初参加:${visitDone ? "済" : "+" + getEasyVisitBonusAmount(t) + "G"}`;
+        prizeDisplay = `はじめて1い: <strong style="color:${winDone ? "var(--text-dim)" : "var(--gold)"};">${winDone ? "もらいずみ✓" : t.prizes[0] + "G"}</strong> / はつさんか:${visitDone ? "ずみ" : "+" + getEasyVisitBonusAmount(t) + "G"}`;
       }
+
+      const medals = [];
+      if (pByDiff.NORMAL && pByDiff.NORMAL.bestRank && pByDiff.NORMAL.bestRank[t.id] === 1) medals.push(`<span class="badge cyan">🌟 NORMAL 1い</span>`);
+      if (pByDiff.HARD && pByDiff.HARD.bestRank && pByDiff.HARD.bestRank[t.id] === 1) medals.push(`<span class="badge pink">🔥 HARD 1い</span>`);
+      if (coursePerfs[t.id]) medals.push(`<span class="badge green">✨ パーフェクト</span>`);
 
       card.innerHTML = `
         <div class="card-title-row"><div class="card-title">${t.tier >= 5 ? "🔥 " : ""}${t.name}</div><div style="display:flex; gap:4px;">${stageBadge}${rankBadge}</div></div>
+        ${medals.length > 0 ? `<div class="tourn-medals">${medals.join("")}</div>` : ""}
         <div style="font-size:12px; color:var(--text-dim);">${t.subtitle}</div>
         <div class="track-specs">
           <div class="spec-item"><span>コース</span><strong>${t.track.name}</strong></div>
           <div class="spec-item"><span>じめん</span><strong>${surf.name}</strong></div>
           <div class="spec-item"><span>じょそう / 台</span><strong>${courseSpecText}</strong></div>
-          <div class="spec-item"><span>さいしゅうかくど</span><strong>${t.track.rampAngleDeg}°</strong></div>
+          <div class="spec-item"><span>さいごの かくど</span><strong>${t.track.rampAngleDeg}°</strong></div>
         </div>
         <div style="display:flex; justify-content:space-between; font-size:12px; padding:2px 0; gap:6px; flex-wrap:wrap;">
           <span>さんかひ: <strong style="color:${fee===0 ? "var(--green)" : "var(--gold)"};">${fee === 0 ? "むりょう" : fee + "G"}</strong></span>
@@ -3170,16 +3411,16 @@
     const rivalsVisited = hasTournamentRivalInfo(selT.id);
     const rivals = rivalsVisited ? getTournamentRivalsWithScores(selT) : [];
 
-    let primaryLoadout = state.equipped, primaryLabel = "現在", compareLoadout = null, compareLabel = "", compareDiffTuning = null;
+    let primaryLoadout = state.equipped, primaryLabel = "いま", compareLoadout = null, compareLabel = "", compareDiffTuning = null;
     if (garageCompareMode === "preview" && garagePreviewPart) {
       primaryLoadout = { ...state.equipped, [garagePreviewPart.cat]: garagePreviewPart.id };
-      primaryLabel = `交換後(${getPart(garagePreviewPart.cat, garagePreviewPart.id).name})`;
-      compareLoadout = state.equipped; compareLabel = "交換前(現在)";
+      primaryLabel = `かえたあと(${getPart(garagePreviewPart.cat, garagePreviewPart.id).name})`;
+      compareLoadout = state.equipped; compareLabel = "かえるまえ(いま)";
     } else if (garageCompareMode === "prev" && prevEquippedSnapshot) {
-      compareLoadout = prevEquippedSnapshot; compareLabel = "交換前";
+      compareLoadout = prevEquippedSnapshot; compareLabel = "かえるまえ";
     } else if (garageCompareMode.startsWith("preset:")) {
       const p = state.customPresets && state.customPresets[Number(garageCompareMode.split(":")[1])];
-      if (p && p.equipped) { compareLoadout = p.equipped; compareLabel = `保存:${p.name}`; }
+      if (p && p.equipped) { compareLoadout = p.equipped; compareLabel = `ほぞん:${p.name}`; }
     } else if (garageCompareMode.startsWith("rival:")) {
       const rv = rivals[Number(garageCompareMode.split(":")[1])];
       if (rv) { compareLoadout = rv.loadout; compareLabel = rv.name; compareDiffTuning = rv.diffTuning || getDiffConfig(); }
@@ -3190,11 +3431,11 @@
     const compareRadar = compareLoadout ? computeRadarMetrics(compareLoadout, surf, compareDiffTuning) : null;
     const apt = evaluateCourseCompatibility(primaryLoadout, selT.track);
 
-    const compareOptionsHtml = [`<option value="none">比較なし</option>`];
-    if (prevEquippedSnapshot) compareOptionsHtml.push(`<option value="prev"${garageCompareMode === "prev" ? " selected" : ""}>🔄 直前の交換前構成</option>`);
-    if (garagePreviewPart) compareOptionsHtml.push(`<option value="preview"${garageCompareMode === "preview" ? " selected" : ""}>👁️ 試着中：${getPart(garagePreviewPart.cat, garagePreviewPart.id).name}</option>`);
-    (state.customPresets || []).forEach((p, idx) => { const val = `preset:${idx}`; compareOptionsHtml.push(`<option value="${val}"${garageCompareMode === val ? " selected" : ""}>💾 プリセット：${p.name}</option>`); });
-    rivals.forEach((rv, idx) => { const val = `rival:${idx}`; compareOptionsHtml.push(`<option value="${val}"${garageCompareMode === val ? " selected" : ""}>🏁 ライバル(${idx + 1}位)：${rv.name}</option>`); });
+    const compareOptionsHtml = [`<option value="none">くらべない</option>`];
+    if (prevEquippedSnapshot) compareOptionsHtml.push(`<option value="prev"${garageCompareMode === "prev" ? " selected" : ""}>🔄 かえるまえの パーツ</option>`);
+    if (garagePreviewPart) compareOptionsHtml.push(`<option value="preview"${garageCompareMode === "preview" ? " selected" : ""}>👁️ おためし：${getPart(garagePreviewPart.cat, garagePreviewPart.id).name}</option>`);
+    (state.customPresets || []).forEach((p, idx) => { const val = `preset:${idx}`; compareOptionsHtml.push(`<option value="${val}"${garageCompareMode === val ? " selected" : ""}>💾 ほぞん：${p.name}</option>`); });
+    rivals.forEach((rv, idx) => { const val = `rival:${idx}`; compareOptionsHtml.push(`<option value="${val}"${garageCompareMode === val ? " selected" : ""}>🏁 ライバル(${idx + 1}い)：${rv.name}</option>`); });
 
     const diffGridHtml = compareRadar ? `<div class="radar-diff-grid">${RADAR_LABELS.map((lbl, i) => {
       const d = primaryRadar[i] - compareRadar[i], cls = d > 0 ? "diff-pos" : d < 0 ? "diff-neg" : "diff-zero";
@@ -3204,7 +3445,7 @@
     const syn = stats.synergy;
     const synHtml = syn.effects.length > 0
       ? syn.effects.map(ef => `<div class="syn-item ${ef.type}"><span><strong>${ef.name}</strong> (${ef.desc})</span><span style="color:${ef.type==="pos" ? "var(--green)" : "var(--pink)"}; font-weight:900;">${ef.detail}</span></div>`).join("")
-      : `<div style="color:var(--text-dim); font-size:11.5px;">相性補正：なし（基本性能 100% そのまま）</div>`;
+      : `<div style="color:var(--text-dim); font-size:11.5px;">くみあわせボーナス：なし（そのままの つよさ）</div>`;
 
     const fmtDeltaPct = (val, baseVal) => {
       const bPct = Math.max(5, Math.min(100, Math.round(baseVal)));
@@ -3220,33 +3461,33 @@
         <button class="btn btn-green" id="btnGarageTest">🧪 テストそうこう（むりょう：${selT.track.name}）</button>
       </div>
       <div class="hint-box" style="margin-bottom:12px;">
-        <div style="font-weight:900; margin-bottom:8px;">💾 カスタムをプリセット保存（呼び出し時は自動で「${AUTO_BACKUP_NAME}」に退避）</div>
+        <div style="font-weight:900; margin-bottom:8px;">💾 おきにいりの くみあわせを ほぞん（よびだすと まえのパーツは「${AUTO_BACKUP_NAME}」に のこるよ）</div>
         <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
-          <input id="presetNameInput" type="text" maxlength="24" placeholder="プリセット名（例：ジャンプ用）"
+          <input id="presetNameInput" type="text" maxlength="24" placeholder="セットの なまえ（れい：ジャンプ用）"
             style="flex:1; min-width:150px; padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:var(--bg-panel); color:var(--text);">
-          <button class="btn btn-primary btn-sm" id="btnSavePreset">＋ 新規保存</button>
+          <button class="btn btn-primary btn-sm" id="btnSavePreset">＋ あたらしくほぞん</button>
         </div>
         <div style="display:flex; flex-wrap:wrap; gap:7px; align-items:center; margin-top:8px;">
-          <select id="presetSelect" class="select-styled" aria-label="保存したプリセット" style="flex:1; min-width:170px;">
-            <option value="">保存したプリセットを選択</option>
+          <select id="presetSelect" class="select-styled" aria-label="ほぞんしたセット" style="flex:1; min-width:170px;">
+            <option value="">ほぞんした セットを えらぶ</option>
           </select>
-          <button class="btn btn-green btn-sm" id="btnLoadPreset">呼び出す</button>
-          <button class="btn btn-gold btn-sm" id="btnOverwritePreset">上書き保存</button>
-          <button class="btn btn-ghost btn-sm" id="btnRenamePreset">名前変更</button>
-          <button class="btn btn-danger btn-sm" id="btnDeletePreset">削除</button>
+          <button class="btn btn-green btn-sm" id="btnLoadPreset">よびだす</button>
+          <button class="btn btn-gold btn-sm" id="btnOverwritePreset">うわがき</button>
+          <button class="btn btn-ghost btn-sm" id="btnRenamePreset">なまえをかえる</button>
+          <button class="btn btn-danger btn-sm" id="btnDeletePreset">けす</button>
         </div>
-        <div id="presetMessage" style="font-size:12px; color:var(--text-dim); margin-top:7px;" aria-live="polite">パーツ構成とボディカラーをセットで保存できます。</div>
+        <div id="presetMessage" style="font-size:12px; color:var(--text-dim); margin-top:7px;" aria-live="polite">パーツと ボディの いろを セットで ほぞんできるよ。</div>
       </div>
 
       <div class="garage-layout">
         <div class="garage-preview-box">
           <canvas id="garageCanvas" width="340" height="155"></canvas>
-          <div style="font-size:12px; font-weight:900; color:var(--text-dim);">🎨 いろを かえる</div>
+          <div style="font-size:12px; font-weight:900; color:var(--text-dim);">🎨 いろを かえる（じっせきで とくべつカラーが 増えるよ！）</div>
           <div class="color-row" id="garageColors"></div>
 
           <div class="radar-box">
             <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
-              <strong style="font-size:12.5px; color:var(--cyan);">📊 性能レーダー＆比較</strong>
+              <strong style="font-size:12.5px; color:var(--cyan);">📊 マシンの つよさグラフ＆くらべる</strong>
               <select id="garageCompareSel" class="select-styled" style="font-size:11.5px; padding:4px 6px; max-width:185px;">
                 ${compareOptionsHtml.join("")}
               </select>
@@ -3262,23 +3503,23 @@
           </div>
 
           <div class="syn-box">
-            <strong style="color:var(--purple);">🧩 基本性能 ＋ パーツ相性補正</strong>
+            <strong style="color:var(--purple);">🧩 きほんの つよさ ＋ くみあわせボーナス</strong>
             ${synHtml}
           </div>
 
           <div class="apt-box">
             <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
-              <strong>🏁 コース適性：${selT.track.name}</strong>
+              <strong>🏁 コースあいしょう：${selT.track.name}</strong>
               <span class="apt-grade" style="color:${apt.gradeColor};">${apt.grade} (${apt.score})</span>
             </div>
             <div style="color:#d6e7ff; line-height:1.45;">${apt.notes.map(n => `<div>${n}</div>`).join("")}</div>
           </div>
 
           <div style="display:flex; flex-direction:column; gap:6px; margin-top:2px;">
-            ${makeStatBar("パワー(基本+相性)", stats.drivePower / 3.8, "var(--orange)", fmtDeltaPct(stats.drivePower / 3.8, stats.base.drivePower / 3.8))}
-            ${makeStatBar("最高速(基本+相性)", stats.topSpeed * 1.45, "var(--cyan)", fmtDeltaPct(stats.topSpeed * 1.45, stats.base.topSpeed * 1.45))}
-            ${makeStatBar("回転力(基本+相性)", stats.airSpin * 4.5, "var(--purple)", fmtDeltaPct(stats.airSpin * 4.5, stats.base.airSpin * 4.5))}
-            ${makeStatBar("着地ゆとり", stats.tiltDeg * 1.45, "var(--green)", fmtDeltaPct(stats.tiltDeg * 1.45, stats.base.tiltDeg * 1.45))}
+            ${makeStatBar("パワー(きほん+コンボ)", stats.drivePower / 3.8, "var(--orange)", fmtDeltaPct(stats.drivePower / 3.8, stats.base.drivePower / 3.8))}
+            ${makeStatBar("さいこうスピード", stats.topSpeed * 1.45, "var(--cyan)", fmtDeltaPct(stats.topSpeed * 1.45, stats.base.topSpeed * 1.45))}
+            ${makeStatBar("かいてん力", stats.airSpin * 4.5, "var(--purple)", fmtDeltaPct(stats.airSpin * 4.5, stats.base.airSpin * 4.5))}
+            ${makeStatBar("ちゃくちの ゆとり", stats.tiltDeg * 1.45, "var(--green)", fmtDeltaPct(stats.tiltDeg * 1.45, stats.base.tiltDeg * 1.45))}
             ${makeStatBar(`${SURFACES[surf].name}グリップ`, apt.gripPct * 0.85, "var(--gold)")}
           </div>
         </div>
@@ -3301,9 +3542,9 @@
 
     const presetSelect = document.getElementById("presetSelect"), presetNameInput = document.getElementById("presetNameInput"), presetMessage = document.getElementById("presetMessage");
     const refreshPresetOptions = () => {
-      presetSelect.innerHTML = '<option value="">保存したプリセットを選択</option>';
+      presetSelect.innerHTML = '<option value="">ほぞんした セットを えらぶ</option>';
       (state.customPresets || []).forEach((preset, index) => {
-        const opt = document.createElement("option"); opt.value = String(index); opt.textContent = preset.name || `プリセット ${index + 1}`;
+        const opt = document.createElement("option"); opt.value = String(index); opt.textContent = preset.name || `セット ${index + 1}`;
         presetSelect.appendChild(opt);
       });
     };
@@ -3311,62 +3552,60 @@
 
     presetSelect.onchange = () => {
       const idx = Number(presetSelect.value);
-      if (Number.isInteger(idx) && state.customPresets && state.customPresets[idx]) {
-        presetNameInput.value = state.customPresets[idx].name || "";
-      }
+      if (Number.isInteger(idx) && state.customPresets && state.customPresets[idx]) presetNameInput.value = state.customPresets[idx].name || "";
     };
 
     document.getElementById("btnSavePreset").onclick = () => {
       const name = presetNameInput.value.trim();
-      if (!name) { presetMessage.textContent = "プリセット名を入力してください。"; presetNameInput.focus(); return; }
-      if (name === AUTO_BACKUP_NAME) { presetMessage.textContent = `「${AUTO_BACKUP_NAME}」は自動退避専用の名前のため使用できません。`; return; }
+      if (!name) { presetMessage.textContent = "セットの なまえを いれてね。"; presetNameInput.focus(); return; }
+      if (name === AUTO_BACKUP_NAME || name === "_自動バックアップ") { presetMessage.textContent = `「${name}」は じどうほぞん用の なまえだから つかえないよ。`; return; }
       state.customPresets = Array.isArray(state.customPresets) ? state.customPresets : [];
       state.customPresets.push({ name: name.slice(0, 24), equipped: { ...state.equipped }, color: state.color });
       saveState(); refreshPresetOptions(); presetSelect.value = String(state.customPresets.length - 1);
-      presetMessage.textContent = `「${name.slice(0, 24)}」を新規保存しました。`; SFX.click();
+      presetMessage.textContent = `「${name.slice(0, 24)}」を あたらしく ほぞんしたよ！`; SFX.click();
     };
     document.getElementById("btnOverwritePreset").onclick = () => {
       const index = Number(presetSelect.value), preset = state.customPresets && state.customPresets[index];
-      if (!preset) { presetMessage.textContent = "上書きするプリセットを選択してください。"; return; }
-      if (preset.isAuto || preset.name === AUTO_BACKUP_NAME) { presetMessage.textContent = "自動バックアップは上書き保存できません。"; return; }
+      if (!preset) { presetMessage.textContent = "うわがきする セットを えらんでね。"; return; }
+      if (isAutoBackupPreset(preset)) { presetMessage.textContent = "じどうほぞんは うわがきできないよ。"; return; }
       state.customPresets[index] = { ...preset, equipped: { ...state.equipped }, color: state.color };
       saveState(); refreshPresetOptions(); presetSelect.value = String(index);
-      presetMessage.textContent = `「${preset.name}」を現在の構成で上書き保存しました。`; SFX.click();
+      presetMessage.textContent = `「${preset.name}」を いまの パーツで うわがきしたよ！`; SFX.click();
     };
     document.getElementById("btnRenamePreset").onclick = () => {
       const index = Number(presetSelect.value), preset = state.customPresets && state.customPresets[index];
-      if (!preset) { presetMessage.textContent = "名前を変更するプリセットを選択してください。"; return; }
-      if (preset.isAuto || preset.name === AUTO_BACKUP_NAME) { presetMessage.textContent = "自動バックアップの名前は変更できません。"; return; }
+      if (!preset) { presetMessage.textContent = "なまえをかえる セットを えらんでね。"; return; }
+      if (isAutoBackupPreset(preset)) { presetMessage.textContent = "じどうほぞんの なまえは かえられないよ。"; return; }
       const newName = presetNameInput.value.trim().slice(0, 24);
-      if (!newName) { presetMessage.textContent = "新しいプリセット名を入力してください。"; presetNameInput.focus(); return; }
-      if (newName === AUTO_BACKUP_NAME) { presetMessage.textContent = `「${AUTO_BACKUP_NAME}」の名前には変更できません。`; return; }
-      const oldName = preset.name;
-      preset.name = newName;
+      if (!newName) { presetMessage.textContent = "あたらしい なまえを いれてね。"; presetNameInput.focus(); return; }
+      if (newName === AUTO_BACKUP_NAME || newName === "_自動バックアップ") { presetMessage.textContent = `「${newName}」には かえられないよ。`; return; }
+      const oldName = preset.name; preset.name = newName;
       saveState(); refreshPresetOptions(); presetSelect.value = String(index);
-      presetMessage.textContent = `プリセット名を「${oldName}」から「${newName}」に変更しました。`; SFX.click();
+      presetMessage.textContent = `「${oldName}」を「${newName}」に かえたよ！`; SFX.click();
     };
     document.getElementById("btnLoadPreset").onclick = () => {
       const index = Number(presetSelect.value), preset = state.customPresets && state.customPresets[index];
-      if (!preset) { presetMessage.textContent = "呼び出すプリセットを選択してください。"; return; }
+      if (!preset) { presetMessage.textContent = "よびだす セットを えらんでね。"; return; }
       prevEquippedSnapshot = { ...state.equipped };
-      if (!preset.isAuto && preset.name !== AUTO_BACKUP_NAME) saveAutoBackupPreset();
+      if (!isAutoBackupPreset(preset)) saveAutoBackupPreset();
       for (const cat of Object.keys(PARTS)) {
         const id = preset.equipped && preset.equipped[cat];
         if (id && hasOwned(cat, id) && PARTS[cat].some(part => part.id === id)) state.equipped[cat] = id;
       }
-      if (typeof preset.color === "string" && COLORS.some(c => c.hex === preset.color)) state.color = preset.color;
+      const cObj = COLORS.find(c => c.hex === preset.color);
+      if (cObj && isColorUnlocked(cObj)) state.color = preset.color;
       garagePreviewPart = null; garageCompareMode = "prev";
-      saveState(); SFX.click(); renderGarageTab(el); updateHeader(); showToast(`💾「${preset.name}」を呼び出したよ！`);
+      saveState(); SFX.click(); renderGarageTab(el); updateHeader(); showToast(`💾「${preset.name}」を よびだしたよ！`);
     };
     document.getElementById("btnDeletePreset").onclick = () => {
       const index = Number(presetSelect.value);
-      if (!Number.isInteger(index) || index < 0 || !state.customPresets || !state.customPresets[index]) { presetMessage.textContent = "削除するプリセットを選択してください。"; return; }
+      if (!Number.isInteger(index) || index < 0 || !state.customPresets || !state.customPresets[index]) { presetMessage.textContent = "けす セットを えらんでね。"; return; }
       const target = state.customPresets[index];
-      if (target.isAuto || target.name === AUTO_BACKUP_NAME) { presetMessage.textContent = "自動バックアップは削除できません。"; return; }
+      if (isAutoBackupPreset(target)) { presetMessage.textContent = "じどうほぞんは けせないよ。"; return; }
       const removed = state.customPresets.splice(index, 1)[0];
       if (garageCompareMode.startsWith("preset:")) garageCompareMode = "none";
       saveState(); refreshPresetOptions(); presetNameInput.value = "";
-      presetMessage.textContent = `「${removed.name}」を削除しました。`; SFX.click();
+      presetMessage.textContent = `「${removed.name}」を けしたよ。`; SFX.click();
     };
 
     const gCanvas = document.getElementById("garageCanvas"), gCtx = gCanvas.getContext("2d");
@@ -3375,9 +3614,17 @@
 
     const cRow = document.getElementById("garageColors");
     COLORS.forEach(c => {
-      const sw = document.createElement("div"); sw.className = "swatch" + (state.color === c.hex ? " active" : "");
-      sw.style.background = c.hex; sw.title = c.name;
-      sw.onclick = () => { SFX.click(); state.color = c.hex; saveState(); renderGarageTab(el); updateHeader(); };
+      const unlocked = isColorUnlocked(c);
+      const sw = document.createElement("div");
+      sw.className = "swatch" + (state.color === c.hex ? " active" : "") + (!unlocked ? " locked-swatch" : "");
+      sw.style.background = c.hex;
+      sw.title = unlocked ? c.name : `${c.name}（🔒 ${c.unlockText}）`;
+      if (!unlocked) sw.textContent = "🔒";
+      sw.onclick = () => {
+        SFX.click();
+        if (!unlocked) { showToast(`🔒 ${c.name}：${c.unlockText}`); return; }
+        state.color = c.hex; saveState(); renderGarageTab(el); updateHeader();
+      };
       cRow.appendChild(sw);
     });
 
@@ -3395,12 +3642,12 @@
       const card = document.createElement("div");
       card.className = "card" + (eq ? " selected" : "");
       card.innerHTML = `
-        <div class="card-title-row"><div class="card-title">${p.name}</div>${eq ? `<span class="badge cyan">そうびちゅう</span>` : (isPreviewing ? `<span class="badge gold">試着中</span>` : "")}</div>
+        <div class="card-title-row"><div class="card-title">${p.name}</div>${eq ? `<span class="badge cyan">そうびちゅう</span>` : (isPreviewing ? `<span class="badge gold">おためし中</span>` : "")}</div>
         <div style="font-size:12px; color:var(--text-dim);">${p.desc}</div>
         <div style="font-size:12px; color:#cfe2ff;">${formatPartStats(garageCat, p)}</div>
         <div style="display:flex; gap:6px; margin-top:auto;">
           <button class="btn ${eq ? "btn-ghost" : "btn-primary"} btn-sm btn-equip" style="flex:1;" ${eq ? "disabled" : ""}>${eq ? "そうびちゅう" : "つける"}</button>
-          ${!eq ? `<button class="btn ${isPreviewing ? "btn-gold" : "btn-ghost"} btn-sm btn-cmp">${isPreviewing ? "試着中" : "👁️ 比較"}</button>` : ""}
+          ${!eq ? `<button class="btn ${isPreviewing ? "btn-gold" : "btn-ghost"} btn-sm btn-cmp">${isPreviewing ? "おためし中" : "👁️ くらべる"}</button>` : ""}
         </div>
       `;
       if (!eq) {
@@ -3423,10 +3670,10 @@
     const isEasy = state.difficulty === "EASY";
     el.innerHTML = `
       <div class="section-head">
-        <div class="section-title">🛒 パーツショップ</div>
+        <div class="section-title">🛒 パーツショップ（もっている：${countPurchasedParts()} / ${countTotalShopParts()}こ）</div>
         <div style="font-size:13px; color:var(--gold); font-weight:900;">しょじきん: ${state.money.toLocaleString()}G</div>
       </div>
-      <div class="hint-box">${isEasy ? "⚠️ <strong style='color:var(--pink);'>なんいど EASY では パーツの新規解放は行われません。</strong> NORMAL または HARD に変更すると、大会進行や実績達成でパーツが解放されます。" : CAT_INFO.find(c => c.key === shopCat).desc}</div>
+      <div class="hint-box">${isEasy ? "⚠️ <strong style='color:var(--pink);'>むずかしさ EASY では あたらしいパーツは かいほうされないよ。</strong> NORMAL か HARD にすると、たいかいや じっせきで パーツが どんどん ふえるぞ！" : CAT_INFO.find(c => c.key === shopCat).desc}</div>
       <div class="cat-pills" id="shopCats"></div><div class="grid-cards" id="shopGrid"></div>
     `;
     const catBox = document.getElementById("shopCats");
@@ -3441,8 +3688,8 @@
       const owned = hasOwned(shopCat, p.id), unlocked = isPartUnlockedForShop(shopCat, p), card = document.createElement("div");
       if (!unlocked && !owned) {
         card.className = "card locked";
-        const lockMsg = isEasy ? "EASYでは解放されません（NORMAL/HARD専用）" : `かいほうヒント：${p.unlockHint}`;
-        card.innerHTML = `<div class="card-title-row"><div class="card-title">🔒 ？？？</div><span class="badge">みかいほう</span></div><div style="font-size:12px; color:var(--gold);">${lockMsg}</div>`;
+        const lockMsg = isEasy ? "EASYでは かいほうされません（NORMAL / HARDで おためしあれ）" : `かいほうの ヒント：${p.unlockHint}`;
+        card.innerHTML = `<div class="card-title-row"><div class="card-title">🔒 ？？？</div><span class="badge">まだ かえない</span></div><div style="font-size:12px; color:var(--gold);">${lockMsg}</div>`;
         grid.appendChild(card); return;
       }
       const eq = state.equipped[shopCat] === p.id, canBuy = state.money >= p.price;
@@ -3464,6 +3711,7 @@
           state.money -= p.price; state.owned[shopCat].push(p.id); state.equipped[shopCat] = p.id; SFX.buy();
           showToast(`✨「${p.name}」を かって そうびしたよ！`);
           if (countPurchasedParts() >= 10) unlockAchievement("a_collector");
+          if (countPurchasedParts() >= countTotalShopParts()) unlockAchievement("a_collector_all");
           saveState(); renderShopTab(el); updateHeader();
         };
       }
@@ -3472,17 +3720,104 @@
   }
 
   function renderAchievementsTab(el) {
+    const rankInfo = getRacerRankInfo();
+    const normalPct = Math.round((rankInfo.normalAchCount / Math.max(1, rankInfo.normalTotal)) * 100);
+    const nextHint = rankInfo.next
+      ? `つぎの ランク「${rankInfo.next.icon} ${rankInfo.next.title}」まで あと <b>${rankInfo.next.min - rankInfo.normalAchCount}こ</b>！`
+      : `✨ さいこうランクに とどいたよ！ すごい！！`;
+
+    const cats = [
+      { id: "all", label: "すべて" },
+      { id: "basic", label: "🌱 きほん" },
+      { id: "tech", label: "🎯 テクニカル" },
+      { id: "record", label: "📏 きろく" },
+      { id: "master", label: "🔥 やりこみ" },
+      { id: "impossible", label: "👑 ふかのう!?" }
+    ];
+
+    const filtered = ACHIEVEMENTS.filter(a => {
+      if (achCatFilter !== "all" && a.cat !== achCatFilter) return false;
+      if (achOnlyTodo && hasAchievement(a.id)) return false;
+      return true;
+    });
+
     el.innerHTML = `
-      <div class="section-head"><div class="section-title">🎖️ じっせき (${state.achievements.length} / ${ACHIEVEMENTS.length})</div><div style="font-size:12px; color:var(--text-dim);">さいこう きょり: ${state.stats.bestDist.toFixed(1)}m / たかさ: ${state.stats.bestHeight.toFixed(1)}m</div></div>
+      <div class="section-head">
+        <div class="section-title">🎖️ じっせき ＆ やりこみ (${state.achievements.length} / ${ACHIEVEMENTS.length})</div>
+        <div style="font-size:12px; color:var(--text-dim);">いちばん とんだきょり: ${state.stats.bestDist.toFixed(1)}m / たかさ: ${state.stats.bestHeight.toFixed(1)}m</div>
+      </div>
+
+      <div class="rank-banner">
+        <div class="rank-banner-top">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span style="font-size:28px;">${rankInfo.current.icon}</span>
+            <div>
+              <div style="font-size:11px; color:var(--text-dim); font-weight:800;">いまの レーサーランク</div>
+              <div style="font-size:18px; font-weight:900; color:${rankInfo.current.color};">${rankInfo.current.title}</div>
+            </div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <span class="badge cyan">ふつうの じっせき: ${rankInfo.normalAchCount} / ${rankInfo.normalTotal}</span>
+            <span class="badge pink">👑 ふかのうチャレンジ: ${rankInfo.impAchCount} / ${rankInfo.impTotal}</span>
+          </div>
+        </div>
+        <div class="ach-prog-wrap">
+          <span style="min-width:95px;">コンプリート率 ${normalPct}%</span>
+          <div class="ach-prog-track"><div class="ach-prog-fill" style="width:${normalPct}%;"></div></div>
+        </div>
+        <div style="font-size:12px; color:#dce7ff;">${nextHint} （じっせきを クリアすると とくべつカラーや ごうかしょうきんが もらえるよ！）</div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+        <div class="cat-pills" id="achCatPills" style="margin-bottom:0;"></div>
+        <label class="toggle-label" style="padding:5px 10px; font-size:12px;">
+          <input type="checkbox" id="chkAchTodo" ${achOnlyTodo ? "checked" : ""} />
+          <span>まだのものだけ みる</span>
+        </label>
+      </div>
       <div class="grid-cards" id="achGrid"></div>
     `;
+
+    const pills = document.getElementById("achCatPills");
+    cats.forEach(c => {
+      const btn = document.createElement("button");
+      btn.className = "cat-pill" + (achCatFilter === c.id ? " active" : "");
+      btn.textContent = c.label;
+      btn.onclick = () => { SFX.click(); achCatFilter = c.id; renderAchievementsTab(el); };
+      pills.appendChild(btn);
+    });
+    document.getElementById("chkAchTodo").onchange = (e) => { SFX.click(); achOnlyTodo = e.target.checked; renderAchievementsTab(el); };
+
     const grid = document.getElementById("achGrid");
-    ACHIEVEMENTS.forEach(a => {
+    if (filtered.length === 0) {
+      grid.innerHTML = `<div class="card selected" style="grid-column:1/-1; text-align:center; padding:22px;"><div style="font-weight:900;">🎉 このグループの じっせきは ぜんぶ クリアしたよ！</div></div>`;
+      return;
+    }
+
+    filtered.forEach(a => {
       const done = hasAchievement(a.id), card = document.createElement("div");
-      card.className = "card" + (done ? " selected" : "");
+      card.className = "card" + (a.impossible ? " impossible" : "") + (done ? " selected" : "");
+
+      let progHtml = "";
+      if (!done && typeof a.progressFn === "function") {
+        const pr = a.progressFn();
+        const pct = Math.max(0, Math.min(100, Math.round((pr.cur / Math.max(1, pr.max)) * 100)));
+        progHtml = `
+          <div class="ach-prog-wrap" style="margin-top:2px;">
+            <span>${pr.cur} / ${pr.max} ${pr.unit}</span>
+            <div class="ach-prog-track"><div class="ach-prog-fill" style="width:${pct}%;"></div></div>
+          </div>
+        `;
+      }
+
+      const catTag = a.impossible ? `<span class="badge pink">ふかのう!?</span>` : "";
       card.innerHTML = `
-        <div class="card-title-row"><div class="card-title">${done ? "✅" : "⬜"} ${a.name}</div><span class="badge ${done ? "green" : "gold"}">${done ? "たっせい！" : `+${a.reward}G`}</span></div>
-        <div style="font-size:12px; color:var(--text-dim);">${a.desc}</div>
+        <div class="card-title-row">
+          <div class="card-title">${done ? "✅" : (a.impossible ? "💀" : "⬜")} ${a.name}</div>
+          <div style="display:flex; gap:4px; align-items:center;">${catTag}<span class="badge ${done ? "green" : "gold"}">${done ? "クリア！" : `+${a.reward}G`}</span></div>
+        </div>
+        <div style="font-size:12px; color:${a.impossible ? "#ffd6e7" : "var(--text-dim)"};">${a.desc}</div>
+        ${progHtml}
         ${a.unlockNote ? `<div style="font-size:12px; color:var(--cyan);">🎁 ${a.unlockNote}</div>` : ""}
       `;
       grid.appendChild(card);
@@ -3502,21 +3837,21 @@
     saveState(); updateHeader();
 
     const modal = document.getElementById("copyRivalModal");
-    document.getElementById("copyRivalTitle").textContent = `📋 ${rival.name} の構成をコピー`;
+    document.getElementById("copyRivalTitle").textContent = `📋 ${rival.name} の パーツを まねする`;
 
     function renderCopyModalBody() {
       const bodyEl = document.getElementById("copyRivalBody");
       const eqHtml = equippedNow.map(item => `<span class="badge green">${item.ci.icon} ${item.part.name}</span>`).join(" ");
       const missingHtml = missing.length === 0
-        ? `<div class="hint-box" style="margin:0; border-color:var(--green); color:#d2ffed;">✅ すべてのパーツを所有していたため、完全にコピー＆装備しました！（元の構成は「${AUTO_BACKUP_NAME}」に自動保存済み）</div>`
-        : `<div class="settings-section"><div class="settings-section-title"><span>🛒 未所有パーツ（購入対象一覧：${missing.length}件）</span></div><div style="display:flex; flex-direction:column; gap:7px;" id="missingPartsList"></div></div>`;
+        ? `<div class="hint-box" style="margin:0; border-color:var(--green); color:#d2ffed;">✅ ぜんぶの パーツを もっていたから、そのまま つけたよ！（まえの パーツは「${AUTO_BACKUP_NAME}」に のこしてあるよ）</div>`
+        : `<div class="settings-section"><div class="settings-section-title"><span>🛒 まだ もっていない パーツ（あと ${missing.length}こ）</span></div><div style="display:flex; flex-direction:column; gap:7px;" id="missingPartsList"></div></div>`;
 
       bodyEl.innerHTML = `
         <div style="font-size:12.5px; color:#cfe2ff; line-height:1.5;">
-          コピー前のあなたの構成は <b>「${AUTO_BACKUP_NAME}」</b> に自動保存しました。<br>
-          所有済みパーツはそのまま装備しました！ ガレージで自由にカスタマイズできます。
+          まねるまえの あなたの パーツは <b>「${AUTO_BACKUP_NAME}」</b> に じどうで ほぞんしたよ。<br>
+          もっている パーツは すぐにつけたよ！ ガレージで すきなように かえてね。
         </div>
-        <div class="settings-section"><div class="settings-section-title"><span>✅ 即装備したパーツ（${equippedNow.length}/7）</span></div><div style="display:flex; flex-wrap:wrap; gap:6px;">${eqHtml || "なし"}</div></div>
+        <div class="settings-section"><div class="settings-section-title"><span>✅ すぐ つけた パーツ（${equippedNow.length}/7）</span></div><div style="display:flex; flex-wrap:wrap; gap:6px;">${eqHtml || "なし"}</div></div>
         ${missingHtml}
       `;
 
@@ -3527,15 +3862,16 @@
           const canBuy = !nowOwned && unlocked && state.money >= part.price;
           const row = document.createElement("div"); row.className = "rank-row";
           row.innerHTML = `
-            <div><strong>${ci.icon} ${part.name}</strong> <span class="badge gold">${part.price}G</span><div style="font-size:11px; color:var(--text-dim);">${nowOwned ? "購入・装備済み！" : (unlocked ? part.desc : `🔒 ${part.unlockHint}`)}</div></div>
-            <div>${nowOwned ? `<span class="badge green">装備済み</span>` : unlocked ? `<button class="btn btn-gold btn-sm" ${canBuy ? "" : "disabled"}>${canBuy ? `💰 買って装備` : `G不足`}</button>` : `<span class="badge">未解放</span>`}</div>
+            <div><strong>${ci.icon} ${part.name}</strong> <span class="badge gold">${part.price}G</span><div style="font-size:11px; color:var(--text-dim);">${nowOwned ? "かって つけたよ！" : (unlocked ? part.desc : `🔒 ${part.unlockHint}`)}</div></div>
+            <div>${nowOwned ? `<span class="badge green">そうびずみ</span>` : unlocked ? `<button class="btn btn-gold btn-sm" ${canBuy ? "" : "disabled"}>${canBuy ? `💰 かって つける` : `Gが たりない`}</button>` : `<span class="badge">まだ かえない</span>`}</div>
           `;
           const buyBtn = row.querySelector("button");
           if (buyBtn && canBuy) {
             buyBtn.onclick = () => {
               state.money -= part.price; state.owned[ci.key].push(part.id); state.equipped[ci.key] = part.id; SFX.buy();
-              showToast(`✨「${part.name}」を買って装備したよ！`);
+              showToast(`✨「${part.name}」を かって つけたよ！`);
               if (countPurchasedParts() >= 10) unlockAchievement("a_collector");
+              if (countPurchasedParts() >= countTotalShopParts()) unlockAchievement("a_collector_all");
               saveState(); updateHeader(); renderCopyModalBody();
               if (currentTab === "rivals") renderCurrentTab();
             };
@@ -3554,16 +3890,16 @@
 
     el.innerHTML = `
       <div class="section-head">
-        <div class="section-title">🔍 ライバルじょうほう ＆ デモ（参照：${viewDiff}）</div>
+        <div class="section-title">🔍 ライバルじょうほう ＆ デモ（いまの ひょうじ：${viewDiff}）</div>
         <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-          <button class="btn ${rivalViewDiffMode === "current" ? "btn-primary" : "btn-ghost"} btn-sm" id="btnRivDiffCur">現在 (${state.difficulty})</button>
-          <button class="btn ${rivalViewDiffMode === "HARD" ? "btn-pink" : "btn-ghost"} btn-sm" id="btnRivDiffHard">🔥 HARD参考表示</button>
-          <label class="toggle-label" style="padding:4px 9px; font-size:12px;"><input type="checkbox" id="chkRivCmpSelf" ${rivalCompareSelf ? "checked" : ""} /><span>自分とレーダー比較</span></label>
+          <button class="btn ${rivalViewDiffMode === "current" ? "btn-primary" : "btn-ghost"} btn-sm" id="btnRivDiffCur">いま (${state.difficulty})</button>
+          <button class="btn ${rivalViewDiffMode === "HARD" ? "btn-pink" : "btn-ghost"} btn-sm" id="btnRivDiffHard">🔥 HARDの おてほん</button>
+          <label class="toggle-label" style="padding:4px 9px; font-size:12px;"><input type="checkbox" id="chkRivCmpSelf" ${rivalCompareSelf ? "checked" : ""} /><span>じぶんと グラフをくらべる</span></label>
         </div>
       </div>
       <div class="hint-box">
-        たいかいに 1かいでも さんかすると、ライバルの <strong>詳細・レーダー・入力リプレイ</strong> が みられるよ！
-        ${isHardRef ? `<br><strong style="color:var(--gold);">🔥 HARD構成を攻略の参考として表示中です（デモ・入力リプレイ・構成コピーも可能！）</strong>` : ""}
+        たいかいに 1かいでも さんかすると、ライバルの <strong>ひみつ・つよさグラフ・はしりのリプレイ</strong> が みられるよ！
+        ${isHardRef ? `<br><strong style="color:var(--gold);">🔥 HARDの ライバルを おてほんとして みているよ（デモや リプレイ、パーツを まねすることも できるよ！）</strong>` : ""}
       </div>
       <div class="cat-pills" id="rivalTournPills"></div>
       <div id="rivalContent"></div>
@@ -3616,7 +3952,7 @@
 
       const partRows = CAT_INFO.map(ci => {
         const pid = r.loadout[ci.key], part = getPart(ci.key, pid), owned = hasOwned(ci.key, pid);
-        return `<div style="${ci.key === "tire" ? "grid-column:span 2;" : ""}">${ci.icon} ${part.name} <span style="font-size:10px; color:${owned ? "var(--green)" : "var(--gold)"};">${owned ? "✓" : "未"}</span></div>`;
+        return `<div style="${ci.key === "tire" ? "grid-column:span 2;" : ""}">${ci.icon} ${part.name} <span style="font-size:10px; color:${owned ? "var(--green)" : "var(--gold)"};">${owned ? "✓" : "まだ"}</span></div>`;
       }).join("");
 
       card.className = "card";
@@ -3624,22 +3960,22 @@
         <div class="card-title-row"><div class="card-title">${medals[idx]} ${r.name}</div><span class="badge gold">${r.score} pt</span></div>
         <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
           <span style="font-size:12px; color:var(--cyan);">${r.title} ・ ${r.distance.toFixed(1)}m / ${r.flips}かいてん</span>
-          <span class="badge purple">${styleTag}・目標${targetFlips}回転</span>
+          <span class="badge purple">${styleTag}・ねらい${targetFlips}かいてん</span>
         </div>
         <div class="radar-box">${buildRadarChartSVG(rRadar, selfRadar, r.name, "あなた")}</div>
         <div class="rival-info-box">
-          <div><strong style="color:var(--cyan);">🔧 マシン特徴：</strong>${analysis.featureText}</div>
-          <div><strong style="color:var(--green);">👍 得意：</strong>${analysis.goodCourses} ／ <strong style="color:var(--pink);">👎 苦手：</strong>${analysis.weakCourses}</div>
-          <div><strong style="color:var(--gold);">💡 攻略ヒント：</strong>${analysis.hint}</div>
+          <div><strong style="color:var(--cyan);">🔧 マシンの とくちょう：</strong>${analysis.featureText}</div>
+          <div><strong style="color:var(--green);">👍 とくい：</strong>${analysis.goodCourses} ／ <strong style="color:var(--pink);">👎 にがて：</strong>${analysis.weakCourses}</div>
+          <div><strong style="color:var(--gold);">💡 かつための ヒント：</strong>${analysis.hint}</div>
         </div>
         <div class="parts-mini-list">${partRows}</div>
         ${makeStatBar("パワー", rs.drivePower / 3.8, "var(--orange)")}
-        ${makeStatBar("さいこうそく", rs.topSpeed * 1.45, "var(--cyan)")}
+        ${makeStatBar("さいこうスピード", rs.topSpeed * 1.45, "var(--cyan)")}
         ${makeStatBar("かいてん力", rs.airSpin * 4.5, "var(--purple)")}
         <div style="display:flex; gap:6px; margin-top:4px; flex-wrap:wrap;">
           <button class="btn btn-ghost btn-sm btn-watch-demo" style="flex:1;">📺 デモ</button>
-          <button class="btn btn-primary btn-sm btn-watch-rep" style="flex:1.2;">🎬 入力リプレイ</button>
-          <button class="btn btn-purple btn-sm btn-copy-loadout" style="flex:1.2;">📋 構成コピー</button>
+          <button class="btn btn-primary btn-sm btn-watch-rep" style="flex:1.2;">🎬 はしりのリプレイ</button>
+          <button class="btn btn-purple btn-sm btn-copy-loadout" style="flex:1.2;">📋 パーツをまね</button>
         </div>
       `;
       card.querySelector(".btn-watch-demo").onclick = () => {
@@ -3652,9 +3988,9 @@
           const rvRep = buildBotReplayData(t.track, r, viewDiff);
           const ghosts = [];
           const bestRec = findBestReplayForCourse(t.id, state.difficulty);
-          if (bestRec && bestRec.replayData) ghosts.push({ label: `自己ベスト (${bestRec.score}pt)`, replayData: bestRec.replayData });
-          launchReplayViewer(rvRep, `${medals[idx]} ${r.name}(${viewDiff}) 入力リプレイ`, ghosts, () => { stageMode = "IDLE"; renderCurrentTab(); });
-        } catch (err) { reportUiError("ライバル入力リプレイ", err); }
+          if (bestRec && bestRec.replayData) ghosts.push({ label: `じぶんの ベスト (${bestRec.score}pt)`, replayData: bestRec.replayData });
+          launchReplayViewer(rvRep, `${medals[idx]} ${r.name}(${viewDiff}) はしりのリプレイ`, ghosts, () => { stageMode = "IDLE"; renderCurrentTab(); });
+        } catch (err) { reportUiError("ライバルはしりのリプレイ", err); }
       };
       card.querySelector(".btn-copy-loadout").onclick = () => { SFX.click(); openCopyRivalModal(r); };
       grid.appendChild(card);
@@ -3662,7 +3998,6 @@
     content.appendChild(grid);
   }
 
-  // 履歴タブ（簡略カード＋お気に入り20件・通常30件・リプレイ最新10件保持ルール反映）
   function renderHistoryTab(el) {
     const rec = state.records || { bestDist: 0, bestHeight: 0, bestFlips: 0, totalWins: 0 };
     const listAll = Array.isArray(state.history) ? state.history : [];
@@ -3680,29 +4015,29 @@
     });
     const tournSummaryHtml = TOURNAMENTS.map(t => {
       const rank = state.bestRank[t.id], bScore = bestScoreByT[t.id];
-      return `<div class="rank-row" style="font-size:12px;"><span>${t.name}</span><span>${rank ? `<b>${rank}位</b>` : "未挑戦"}${bScore ? ` (${bScore}pt)` : ""}</span></div>`;
+      return `<div class="rank-row" style="font-size:12px;"><span>${t.name}</span><span>${rank ? `<b>${rank}い</b>` : "まだ"}${bScore ? ` (${bScore}pt)` : ""}</span></div>`;
     }).join("");
 
     el.innerHTML = `
       <div class="section-head">
-        <div class="section-title">📜 たいかいりれき（お気に入り: ${favList.length}/${MAX_FAVORITES}件 ｜ 通常: ${normalList.length}/${MAX_NORMAL_HISTORY}件）</div>
+        <div class="section-title">📜 たいかいりれき（おきにいり: ${favList.length}/${MAX_FAVORITES} ｜ ふつう: ${normalList.length}/${MAX_NORMAL_HISTORY}）</div>
         <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
           <button class="btn ${historyFilterMode === "all" ? "btn-primary" : "btn-ghost"} btn-sm" id="btnHistAll">すべて (${listAll.length})</button>
-          <button class="btn ${historyFilterMode === "favorite" ? "btn-gold" : "btn-ghost"} btn-sm" id="btnHistFav">⭐ お気に入り (${favList.length}/${MAX_FAVORITES})</button>
-          <button class="btn ${historyFilterMode === "normal" ? "btn-primary" : "btn-ghost"} btn-sm" id="btnHistNormal">通常 (${normalList.length}/${MAX_NORMAL_HISTORY})</button>
+          <button class="btn ${historyFilterMode === "favorite" ? "btn-gold" : "btn-ghost"} btn-sm" id="btnHistFav">⭐ おきにいり (${favList.length}/${MAX_FAVORITES})</button>
+          <button class="btn ${historyFilterMode === "normal" ? "btn-primary" : "btn-ghost"} btn-sm" id="btnHistNormal">ふつう (${normalList.length}/${MAX_NORMAL_HISTORY})</button>
         </div>
       </div>
       <div class="records-summary">
-        <div class="result-box"><span>自己ベスト飛距離</span><strong style="color:var(--cyan);">${(rec.bestDist || 0).toFixed(1)} m</strong></div>
-        <div class="result-box"><span>自己ベスト高度</span><strong style="color:var(--green);">${(rec.bestHeight || 0).toFixed(1)} m</strong></div>
-        <div class="result-box"><span>最高フリップ</span><strong style="color:var(--gold);">${rec.bestFlips || 0} 回</strong></div>
-        <div class="result-box"><span>通算優勝数</span><strong style="color:var(--pink);">${rec.totalWins || 0} 勝</strong></div>
+        <div class="result-box"><span>いちばん とんだきょり</span><strong style="color:var(--cyan);">${(rec.bestDist || 0).toFixed(1)} m</strong></div>
+        <div class="result-box"><span>いちばん たかいジャンプ</span><strong style="color:var(--green);">${(rec.bestHeight || 0).toFixed(1)} m</strong></div>
+        <div class="result-box"><span>いちばん まわった数</span><strong style="color:var(--gold);">${rec.bestFlips || 0} かい</strong></div>
+        <div class="result-box"><span>1いに なった回数</span><strong style="color:var(--pink);">${rec.totalWins || 0} しょう</strong></div>
       </div>
       <div class="hint-box" style="margin-bottom:12px;">
-        <div style="font-weight:900; margin-bottom:6px;">🏆 大会ごとの最高成績（${state.difficulty}）</div>
+        <div style="font-weight:900; margin-bottom:6px;">🏆 たいかいごとの さいこうきろく（${state.difficulty}）</div>
         <div class="best-by-tourn">${tournSummaryHtml}</div>
         <div style="font-size:11.5px; color:#cbd5e1; margin-top:4px;">
-          💡 リプレイは「お気に入り（最大${MAX_FAVORITES}件）」および「通常履歴の最新${REPLAY_KEEP_NORMAL_LIMIT}件」が保存されます。残したい走りは「⭐ 保護」しておこう！
+          💡 リプレイは「おきにいり（${MAX_FAVORITES}こまで）」と「ふつうの あたらしい${REPLAY_KEEP_NORMAL_LIMIT}こ」が のこるよ。のこしたい はしりは「⭐ のこす」をおしておこう！
         </div>
       </div>
       <div id="histGrid" class="grid-cards"></div>
@@ -3714,7 +4049,7 @@
 
     const grid = document.getElementById("histGrid");
     if (filtered.length === 0) {
-      grid.innerHTML = `<div class="card locked" style="grid-column:1/-1; text-align:center; padding:24px;"><div style="font-weight:900;">該当する履歴がありません。</div></div>`;
+      grid.innerHTML = `<div class="card locked" style="grid-column:1/-1; text-align:center; padding:24px;"><div style="font-weight:900;">まだ りれきが ありません。たいかいに でてみよう！</div></div>`;
       return;
     }
 
@@ -3726,12 +4061,12 @@
       const loadout = item.loadout || state.equipped;
       const hasReplay = !!item.replayData;
 
-      const standingsHtml = Array.isArray(item.standings) ? item.standings.map((s, idx) => `<div>${idx + 1}位 ${s.name}: <b>${s.score}pt</b> (${s.distance}m)</div>`).join("") : "";
+      const standingsHtml = Array.isArray(item.standings) ? item.standings.map((s, idx) => `<div>${idx + 1}い ${s.name}: <b>${s.score}pt</b> (${s.distance}m)</div>`).join("") : "";
       const partsHtml = CAT_INFO.map(ci => `<div>${ci.icon} ${getPart(ci.key, loadout[ci.key]).name}</div>`).join("");
 
       card.innerHTML = `
         <div class="card-title-row">
-          <div class="card-title">${item.rank ? `${item.rank}位 ` : ""}${item.tournamentName || item.tournamentId}</div>
+          <div class="card-title">${item.rank ? `${item.rank}い ` : ""}${item.tournamentName || item.tournamentId}</div>
           <div style="display:flex; gap:4px; align-items:center;">
             <span class="badge cyan">${item.difficulty || "NORMAL"}</span>
             <span class="badge gold">${item.score || 0}pt</span>
@@ -3739,63 +4074,53 @@
         </div>
         <div class="hist-meta-row">
           <span>📅 ${dtStr}</span>
-          <span style="font-weight:900; color:${item.rating === "パーフェクト!" ? "var(--green)" : item.rating === "クラッシュ!" ? "var(--pink)" : "var(--gold)"};>${item.rating || ""}</span>
+          <span style="font-weight:900; color:${item.rating === "パーフェクト!" ? "var(--green)" : item.rating === "クラッシュ!" ? "var(--pink)" : "var(--gold)"};">${item.rating || ""}</span>
         </div>
         <div class="hist-stats-line">
-          <span>飛距離: <b>${(item.distance || 0).toFixed(1)}m</b></span>
-          <span>高度: <b>${(item.maxHeight || 0).toFixed(1)}m</b></span>
-          <span>回転: <b>${item.flips || 0}回</b></span>
+          <span>きょり: <b>${(item.distance || 0).toFixed(1)}m</b></span>
+          <span>たかさ: <b>${(item.maxHeight || 0).toFixed(1)}m</b></span>
+          <span>かいてん: <b>${item.flips || 0}かい</b></span>
         </div>
         <details class="hist-details">
-          <summary>🔍 パーツ構成・順位表を見る</summary>
+          <summary>🔍 つけた パーツ・じゅんいを みる</summary>
           <div class="parts-mini-list" style="margin-top:6px;">${partsHtml}</div>
-          ${standingsHtml ? `<div class="rival-info-box" style="margin-top:6px; font-size:11px;"><strong>順位結果：</strong>${standingsHtml}</div>` : ""}
+          ${standingsHtml ? `<div class="rival-info-box" style="margin-top:6px; font-size:11px;"><strong>じゅんいの けっか：</strong>${standingsHtml}</div>` : ""}
         </details>
         <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:auto; padding-top:4px;">
-          <button class="btn ${item.favorite ? "btn-gold" : "btn-ghost"} btn-sm btn-fav" ${!hasReplay && !item.favorite ? "disabled title='リプレイデータがないためお気に入り登録できません'" : ""}>
-            ${item.favorite ? "⭐ お気に入り" : (hasReplay ? "☆ 保護" : "リプレイ無")}
+          <button class="btn ${item.favorite ? "btn-gold" : "btn-ghost"} btn-sm btn-fav" ${!hasReplay && !item.favorite ? "disabled title='リプレイが ないため のこせないよ'" : ""}>
+            ${item.favorite ? "⭐ おきにいり" : (hasReplay ? "☆ のこす" : "リプレイなし")}
           </button>
-          <button class="btn btn-primary btn-sm btn-restore" style="flex:1;">🔧 復元</button>
+          <button class="btn btn-primary btn-sm btn-restore" style="flex:1;">🔧 このパーツにする</button>
           ${hasReplay ? `<button class="btn btn-purple btn-sm btn-rep" style="flex:1;">🎬 リプレイ</button>` : ""}
-          <button class="btn btn-danger btn-sm btn-del" title="削除">🗑️</button>
+          <button class="btn btn-danger btn-sm btn-del" title="けす">🗑️</button>
         </div>
       `;
 
       card.querySelector(".btn-fav").onclick = () => {
         SFX.click();
         if (!item.favorite) {
-          if (!hasReplay) {
-            showToast("⚠️ リプレイデータがない履歴はお気に入りに登録できません");
-            return;
-          }
-          if (favList.length >= MAX_FAVORITES) {
-            showToast(`⭐ お気に入りは 最大${MAX_FAVORITES}件までです！`);
-            return;
-          }
+          if (!hasReplay) { showToast("⚠️ リプレイが ない りれきは おきにいりに できないよ"); return; }
+          if (favList.length >= MAX_FAVORITES) { showToast(`⭐ おきにいりは ${MAX_FAVORITES}こ までだよ！`); return; }
           item.favorite = true;
           state.history = pruneHistoryList(state.history);
-          saveState();
-          renderHistoryTab(el);
-          showToast("⭐ お気に入りに登録してリプレイを保護しました！");
+          saveState(); renderHistoryTab(el);
+          showToast("⭐ おきにいりに して リプレイを まもったよ！");
         } else {
-          // お気に入り解除時の判定：通常履歴の最新10件枠外なら削除警告
           const curNormals = state.history.filter(h => h && !h.favorite);
           const willLoseReplay = curNormals.length >= REPLAY_KEEP_NORMAL_LIMIT;
           if (willLoseReplay) {
-            const ok = confirm("この履歴は通常リプレイ保存期間（最新10件）の外にあります。\nお気に入りを解除するとリプレイを含むこの履歴ごと削除されます。よろしいですか？");
+            const ok = confirm("この りれきは ふるいため、おきにいりを やめると リプレイも りれきも きえてしまいます。ほんとうに いいですか？");
             if (!ok) return;
             const idx = state.history.indexOf(item);
             if (idx >= 0) state.history.splice(idx, 1);
-            saveState();
-            renderHistoryTab(el);
-            showToast("🗑️ お気に入りを解除し、履歴を削除しました。");
+            saveState(); renderHistoryTab(el);
+            showToast("🗑️ おきにいりを やめて、りれきを けしたよ。");
             return;
           }
           item.favorite = false;
           state.history = pruneHistoryList(state.history);
-          saveState();
-          renderHistoryTab(el);
-          showToast("お気に入りを解除しました。");
+          saveState(); renderHistoryTab(el);
+          showToast("おきにいりを やめたよ。");
         }
       };
 
@@ -3806,9 +4131,10 @@
           const pid = loadout[cat];
           if (pid && hasOwned(cat, pid)) state.equipped[cat] = pid; else if (pid) missingCount++;
         }
-        if (item.color && COLORS.some(c => c.hex === item.color)) state.color = item.color;
+        const cObj = COLORS.find(c => c.hex === item.color);
+        if (cObj && isColorUnlocked(cObj)) state.color = item.color;
         garageCompareMode = "prev"; garagePreviewPart = null; saveState(); updateHeader();
-        showToast(missingCount > 0 ? `🔧 復元しました（未所有${missingCount}個はそのまま、元構成は自動保存）` : `🔧 当時のセッティングを復元したよ！`);
+        showToast(missingCount > 0 ? `🔧 パーツを もどしたよ（もっていない ${missingCount}こは そのまま、まえのは じどうほぞん）` : `🔧 そのときの パーツに もどしたよ！`);
         currentTab = "garage"; renderCurrentTab();
       };
 
@@ -3820,15 +4146,15 @@
           const tObj = TOURNAMENTS.find(x => x.id === item.tournamentId);
           if (tObj && item.track) {
             const rList = getTournamentRivalsWithScores({ ...tObj, track: item.track }, item.difficulty || state.difficulty);
-            if (rList && rList[0]) { try { ghosts.push({ label: `1位 ${rList[0].name}`, replayData: buildBotReplayData(item.track, rList[0], item.difficulty || state.difficulty) }); } catch (_) {} }
+            if (rList && rList[0]) { try { ghosts.push({ label: `1い ${rList[0].name}`, replayData: buildBotReplayData(item.track, rList[0], item.difficulty || state.difficulty) }); } catch (_) {} }
           }
-          launchReplayViewer(item.replayData, `📜 ${item.tournamentName} (${item.rank}位) リプレイ`, ghosts, () => { stageMode = "IDLE"; renderCurrentTab(); });
+          launchReplayViewer(item.replayData, `📜 ${item.tournamentName} (${item.rank}い) リプレイ`, ghosts, () => { stageMode = "IDLE"; renderCurrentTab(); });
         };
       }
 
       card.querySelector(".btn-del").onclick = () => {
         SFX.click();
-        if (item.favorite && !confirm("⭐ お気に入り登録された履歴です。ほんとうに削除しますか？")) return;
+        if (item.favorite && !confirm("⭐ おきにいりに いれた りれきです。ほんとうに けしますか？")) return;
         const idx = state.history.indexOf(item);
         if (idx >= 0) state.history.splice(idx, 1);
         saveState(); renderHistoryTab(el);
@@ -3842,11 +4168,11 @@
     return `<div class="stat-bar-row"><div class="stat-bar-label">${label}</div><div class="stat-bar-track"><div class="stat-bar-fill" style="width:${p}%; background:${color};"></div></div><div class="stat-bar-val">${valLabel !== null ? valLabel : p}</div></div>`;
   }
   function formatPartStats(cat, p) {
-    if (cat === "body") return "みため専用（つよさは かわらないよ）";
+    if (cat === "body") return "みためだけ（つよさは かわらないよ）";
     if (cat === "chassis") return `まわりやすさ ×${p.airSpin} / おもさ ×${p.weight} / じょうぶさ ×${p.durability}`;
-    if (cat === "motor") return `${p.type} ・ トルク ×${p.torque} / さいこうそく ×${p.maxRpm}`;
-    if (cat === "battery") return `かそくパンチ ×${p.punch} / おもさ ×${p.weight}`;
-    if (cat === "gear") return `${p.label} ・ トルク ×${p.torqueMult} / スピード ×${p.topSpeedMult}`;
+    if (cat === "motor") return `${p.type} ・ パワー ×${p.torque} / さいこうスピード ×${p.maxRpm}`;
+    if (cat === "battery") return `ダッシュ力 ×${p.punch} / おもさ ×${p.weight}`;
+    if (cat === "gear") return `${p.label} ・ パワー ×${p.torqueMult} / スピード ×${p.topSpeedMult}`;
     if (cat === "damper") return `ショックきゅうしゅう ×${p.absorb} / かたむきゆとり ${p.tiltLimit}°`;
     if (cat === "tire") return `ダート:${Math.round(p.grip.dirt*100)}% すな:${Math.round(p.grip.sand*100)}% かたい:${Math.round(p.grip.hard*100)}% どろ:${Math.round(p.grip.mud*100)}%`;
     return "";
@@ -3862,7 +4188,7 @@
     document.getElementById("uiScaleVal").textContent = `${curScale}%`;
     syncBgmSceneControls(); syncMusicButton();
   }
-  function openSettingsModal() { syncSettingsModalUI(); document.getElementById("settingsModal").classList.add("active"); }
+  function openSettingsModal() { closeDiffPopover(); syncSettingsModalUI(); document.getElementById("settingsModal").classList.add("active"); }
   function setDifficulty(nextDiff) {
     if (!DIFFICULTIES.includes(nextDiff) || state.difficulty === nextDiff) return;
     state.difficulty = nextDiff; syncProgressRefs(state);
@@ -3870,7 +4196,7 @@
     if (!selT || !isTournamentUnlocked(selT)) state.selectedTournamentId = "t1_local";
     const rivT = TOURNAMENTS.find(x => x.id === rivalViewTournId);
     if (!rivT || !isTournamentUnlocked(rivT)) rivalViewTournId = "t1_local";
-    saveState(); syncSettingsModalUI(); renderCurrentTab(); showToast(`🎯 なんいどを「${nextDiff}」に きりかえたよ！`);
+    saveState(); syncSettingsModalUI(); renderCurrentTab(); showToast(`🎯 むずかしさを「${nextDiff}」に かえたよ！`);
   }
   function setQuality(nextQ) {
     if (!QUALITIES.includes(nextQ)) return;
@@ -3881,8 +4207,8 @@
     const doc = document, el = document.documentElement, fsEl = doc.fullscreenElement || doc.webkitFullscreenElement;
     if (!fsEl) {
       const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
-      if (req) Promise.resolve(req.call(el)).catch(() => showToast("このブラウザでは 全画面表示できないみたい"));
-      else showToast("このブラウザは 全画面表示に たいおうしていません");
+      if (req) Promise.resolve(req.call(el)).catch(() => showToast("このブラウザでは がめんを おおきく できないみたい"));
+      else showToast("このブラウザは おおきな がめんに たいおうしていません");
     } else {
       const ex = doc.exitFullscreen || doc.webkitExitFullscreen || doc.msExitFullscreen;
       if (ex) Promise.resolve(ex.call(doc)).catch(() => {});
@@ -3891,15 +4217,17 @@
   function syncFullscreenButton() {
     const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
     const btn = document.getElementById("btnFullscreen");
-    if (btn) btn.textContent = fsEl ? "🗗 解除" : "⛶ 全画面";
+    if (btn) btn.textContent = fsEl ? "🗗 もどす" : "⛶ おおきく";
   }
 
   function openStarterModal() {
     const modal = document.getElementById("starterModal");
-    let chosenBody = "b_classic", chosenColor = COLORS[0].hex;
+    let chosenBody = "b_classic", chosenColor = COLORS[0].hex, chosenDiff = state.difficulty || "NORMAL";
     const preview = document.getElementById("starterPreviewCanvas"), pCtx = preview.getContext("2d");
-    function redraw() { pCtx.clearRect(0, 0, preview.width, preview.height); drawBuggy(pCtx, 230, 96, 0.05, 0, { ...state.equipped, body: chosenBody }, chosenColor, 0, 0, 1.9, false); }
+    function redraw() { pCtx.clearRect(0, 0, preview.width, preview.height); drawBuggy(pCtx, 230, 90, 0.05, 0, { ...state.equipped, body: chosenBody }, chosenColor, 0, 0, 1.85, false); }
     const bodyList = document.getElementById("starterBodyList"), colorList = document.getElementById("starterColorList");
+    const diffList = document.getElementById("starterDiffList"), diffDesc = document.getElementById("starterDiffDesc");
+
     function renderStarterChoices() {
       bodyList.innerHTML = "";
       PARTS.body.filter(b => b.starter).forEach(b => {
@@ -3909,15 +4237,39 @@
         bodyList.appendChild(div);
       });
       colorList.innerHTML = "";
-      COLORS.forEach(c => {
+      COLORS.filter(c => !c.reqAch && !c.reqAllTourn).forEach(c => {
         const sw = document.createElement("div"); sw.className = "swatch" + (chosenColor === c.hex ? " active" : ""); sw.style.background = c.hex;
         sw.onclick = () => { SFX.click(); chosenColor = c.hex; renderStarterChoices(); redraw(); };
         colorList.appendChild(sw);
       });
+
+      diffList.innerHTML = "";
+      DIFFICULTIES.forEach(d => {
+        const cfg = DIFFICULTY_CONFIG[d];
+        const div = document.createElement("div");
+        div.className = "starter-card" + (chosenDiff === d ? " active" : "");
+        div.innerHTML = `<div style="font-weight:900; font-size:13.5px; color:${d === "EASY" ? "var(--green)" : d === "HARD" ? "var(--pink)" : "var(--cyan)"};">${cfg.shortLabel}</div><div style="font-size:10.5px; color:var(--text-dim); margin-top:3px;">${cfg.label}</div>`;
+        div.onclick = () => { SFX.click(); chosenDiff = d; renderStarterChoices(); };
+        diffList.appendChild(div);
+      });
+
+      const activeCfg = DIFFICULTY_CONFIG[chosenDiff];
+      diffDesc.innerHTML = `
+        <div style="font-weight:900; color:var(--gold); margin-bottom:4px;">${activeCfg.shortLabel}（${activeCfg.label}）：${activeCfg.starterSummary}</div>
+        <div>${activeCfg.starterDetail.replace(/\n/g, "<br>")}</div>
+      `;
     }
+
     document.getElementById("btnStarterConfirm").onclick = () => {
-      SFX.win(); state.initialized = true; state.equipped.body = chosenBody; state.color = chosenColor;
-      saveState(); modal.classList.remove("active"); renderCurrentTab();
+      SFX.win();
+      state.initialized = true;
+      state.equipped.body = chosenBody;
+      state.color = chosenColor;
+      state.difficulty = chosenDiff;
+      syncProgressRefs(state);
+      saveState();
+      modal.classList.remove("active");
+      renderCurrentTab();
     };
     renderStarterChoices(); redraw(); modal.classList.add("active");
   }
@@ -3928,6 +4280,7 @@
   window.addEventListener("keydown", (e) => {
     SFX.unlock();
     if (e.code === "Escape") {
+      if (diffPopover.classList.contains("active")) { closeDiffPopover(); return; }
       for (const id of ["testSelectModal", "settingsModal", "copyRivalModal"]) {
         const m = document.getElementById(id);
         if (m && m.classList.contains("active")) { m.classList.remove("active"); return; }
@@ -3948,7 +4301,12 @@
   });
   window.addEventListener("keyup", (e) => keysDown.delete(e.code));
   window.addEventListener("blur", clearAllInputs);
-  window.addEventListener("pointerdown", (e) => { SFX.unlock(); if (!e.target.closest("#bgmToggle, #stageBgmToggle")) BGM.start(); syncMusicButton(); }, { passive: true });
+  window.addEventListener("pointerdown", (e) => {
+    SFX.unlock();
+    if (!e.target.closest("#bgmToggle, #stageBgmToggle")) BGM.start();
+    syncMusicButton();
+    if (!e.target.closest("#diffMenuWrap")) closeDiffPopover();
+  }, { passive: true });
   document.addEventListener("fullscreenchange", () => { syncFullscreenButton(); if (stageMode !== "IDLE") scheduleLayoutResize(); });
   document.addEventListener("webkitfullscreenchange", () => { syncFullscreenButton(); if (stageMode !== "IDLE") scheduleLayoutResize(); });
 
@@ -4004,7 +4362,7 @@
   document.querySelectorAll(".tab-btn").forEach(btn => { btn.onclick = () => { SFX.click(); currentTab = btn.dataset.tab; renderCurrentTab(); }; });
   document.getElementById("btnMute").onclick = () => { state.muted = !state.muted; SFX.setMute(state.muted); BGM.setMute(state.muted); syncMusicButton(); saveState(); updateHeader(); };
   document.getElementById("btnSettings").onclick = () => { SFX.click(); openSettingsModal(); };
-  document.getElementById("btnDiffPill").onclick = () => { SFX.click(); openSettingsModal(); };
+  btnDiffPill.onclick = (e) => { e.stopPropagation(); SFX.click(); toggleDiffPopover(); };
   document.getElementById("btnCloseSettings").onclick = () => { SFX.click(); document.getElementById("settingsModal").classList.remove("active"); };
   document.getElementById("btnOpenHelpFromSettings").onclick = () => { SFX.click(); document.getElementById("settingsModal").classList.remove("active"); document.getElementById("helpModal").classList.add("active"); };
   document.getElementById("btnHelp").onclick = () => { SFX.click(); document.getElementById("helpModal").classList.add("active"); };
@@ -4041,7 +4399,7 @@
 
   function syncMusicButton() {
     const playing = BGM.isPlaying(), b1 = document.getElementById('bgmToggle'), b2 = document.getElementById('stageBgmToggle');
-    if (b1) b1.textContent = playing ? '⏸ BGM停止' : '▶ BGM再生';
+    if (b1) b1.textContent = playing ? '⏸ BGMとめる' : '▶ BGMならす';
     if (b2) b2.textContent = playing ? '⏸ BGM' : '▶ BGM';
   }
   document.getElementById('bgmStyle').value = sceneBgmStyle(activeBgmScene);
